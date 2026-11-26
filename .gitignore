@@ -1,0 +1,15 @@
+bin/
+obj/
+.vs/
+.idea/
+*.user
+*.suo
+*.log
+TestResults/
+coverage*/
+*.trx
+*.nupkg
+.env
+appsettings.Local.json
+evidencias/coverage*/
+.superpowers/

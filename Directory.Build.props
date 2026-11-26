@@ -1,0 +1,9 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <WarningsAsErrors>$(WarningsAsErrors);CA2100;CA3001;CA3003;CA5350;CA5351</WarningsAsErrors>
+  </PropertyGroup>
+</Project>

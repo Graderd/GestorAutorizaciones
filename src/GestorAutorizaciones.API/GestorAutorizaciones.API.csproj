@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+
+
+  <ItemGroup>
+    <ProjectReference Include="..\GestorAutorizaciones.Infraestructura\GestorAutorizaciones.Infraestructura.csproj" />
+  </ItemGroup>
+
+</Project>

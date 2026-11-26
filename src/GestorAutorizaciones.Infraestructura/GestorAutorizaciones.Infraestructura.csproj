@@ -1,0 +1,8 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\GestorAutorizaciones.Aplicacion\GestorAutorizaciones.Aplicacion.csproj" />
+  </ItemGroup>
+
+
+</Project>

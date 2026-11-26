@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/GestorAutorizaciones.API/GestorAutorizaciones.API.csproj" />
+    <Project Path="src/GestorAutorizaciones.Aplicacion/GestorAutorizaciones.Aplicacion.csproj" />
+    <Project Path="src/GestorAutorizaciones.Dominio/GestorAutorizaciones.Dominio.csproj" />
+    <Project Path="src/GestorAutorizaciones.Infraestructura/GestorAutorizaciones.Infraestructura.csproj" />
+    <Project Path="src/GestorAutorizaciones.Seeders/GestorAutorizaciones.Seeders.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/GestorAutorizaciones.Pruebas.Integracion/GestorAutorizaciones.Pruebas.Integracion.csproj" />
+    <Project Path="tests/GestorAutorizaciones.Pruebas.Unitarias/GestorAutorizaciones.Pruebas.Unitarias.csproj" />
+  </Folder>
+</Solution>

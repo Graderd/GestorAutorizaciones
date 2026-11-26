@@ -1,0 +1,39 @@
+root = true
+
+[*]
+charset = utf-8
+indent_style = space
+indent_size = 4
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{csproj,props,slnx,json,yml,yaml}]
+indent_size = 2
+
+[*.cs]
+dotnet_naming_symbols.constantes.applicable_kinds = field
+dotnet_naming_symbols.constantes.required_modifiers = const
+dotnet_naming_style.mayusculas.capitalization = all_upper
+dotnet_naming_style.mayusculas.word_separator = _
+dotnet_naming_rule.constantes_mayusculas.symbols = constantes
+dotnet_naming_rule.constantes_mayusculas.style = mayusculas
+dotnet_naming_rule.constantes_mayusculas.severity = suggestion
+
+dotnet_naming_symbols.campos_privados.applicable_kinds = field
+dotnet_naming_symbols.campos_privados.applicable_accessibilities = private
+dotnet_naming_style.guion_bajo_camel.capitalization = camel_case
+dotnet_naming_style.guion_bajo_camel.required_prefix = _
+dotnet_naming_rule.campos_privados_guion_bajo.symbols = campos_privados
+dotnet_naming_rule.campos_privados_guion_bajo.style = guion_bajo_camel
+dotnet_naming_rule.campos_privados_guion_bajo.severity = suggestion
+
+dotnet_naming_symbols.interfaces.applicable_kinds = interface
+dotnet_naming_style.prefijo_i.capitalization = pascal_case
+dotnet_naming_style.prefijo_i.required_prefix = I
+dotnet_naming_rule.interfaces_prefijo_i.symbols = interfaces
+dotnet_naming_rule.interfaces_prefijo_i.style = prefijo_i
+dotnet_naming_rule.interfaces_prefijo_i.severity = suggestion
+
+[tests/**.cs]
+dotnet_diagnostic.CA1707.severity = none

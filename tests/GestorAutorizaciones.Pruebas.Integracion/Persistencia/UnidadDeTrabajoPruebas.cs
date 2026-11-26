@@ -79,14 +79,15 @@ public class UnidadDeTrabajoPruebas(ContenedorSqlFixture fixture)
         await using var contextoA = AbrirMismaBase(contexto);
         await using var contextoB = AbrirMismaBase(contexto);
         var repositorioA = new RepositorioAutorizaciones(contextoA);
-        var repositorioB = new RepositorioAutorizaciones(contextoB);
         var copiaA = (await repositorioA.ObtenerConDetallesAsync(idAutorizacion, CancellationToken.None))!;
-        var copiaB = (await repositorioB.ObtenerConDetallesAsync(idAutorizacion, CancellationToken.None))!;
-        var versionVieja = copiaB.VersionFila.ToArray();
-
+        var versionVieja = copiaA.VersionFila.ToArray();
         copiaA.MotivoInactivacion = "cambio A";
         await new UnidadDeTrabajo(contextoA).GuardarCambiosAsync();
+        copiaA.VersionFila.ShouldNotBe(versionVieja);
 
+        var repositorioB = new RepositorioAutorizaciones(contextoB);
+        var copiaB = (await repositorioB.ObtenerConDetallesAsync(idAutorizacion, CancellationToken.None))!;
+        copiaB.VersionFila.ShouldBe(copiaA.VersionFila);
         copiaB.MotivoInactivacion = "cambio B";
         repositorioB.EstablecerVersionOriginal(copiaB, versionVieja);
         var excepcion = await Should.ThrowAsync<ExcepcionConflicto>(() => new UnidadDeTrabajo(contextoB).GuardarCambiosAsync());

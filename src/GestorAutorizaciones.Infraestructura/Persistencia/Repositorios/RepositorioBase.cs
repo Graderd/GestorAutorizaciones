@@ -23,6 +23,11 @@ public class RepositorioBase<T> : IRepositorioBase<T> where T : EntidadBase<Guid
         var consulta = Construir(filtroBase);
         if (filtroBase.IndicePagina > 0)
         {
+            if (filtroBase.Orden is null)
+            {
+                consulta = consulta.OrderBy(x => x.Id);
+            }
+
             consulta = consulta
                 .Skip((filtroBase.IndicePagina - 1) * filtroBase.ElementosPorPagina)
                 .Take(filtroBase.ElementosPorPagina);
@@ -58,7 +63,13 @@ public class RepositorioBase<T> : IRepositorioBase<T> where T : EntidadBase<Guid
         entidadNueva.Id = entidadAntigua.Id;
         entidadNueva.CreadoPor = entidadAntigua.CreadoPor;
         entidadNueva.FechaCreacion = entidadAntigua.FechaCreacion;
-        Contexto.Entry(entidadAntigua).CurrentValues.SetValues(entidadNueva);
+        var entrada = Contexto.Entry(entidadAntigua);
+        if (entrada.State == EntityState.Detached)
+        {
+            Contexto.Set<T>().Attach(entidadAntigua);
+        }
+
+        entrada.CurrentValues.SetValues(entidadNueva);
         return entidadAntigua;
     }
 

@@ -20,6 +20,10 @@ public class Autorizacion : EntidadBase<Guid>
     public byte[] VersionFila { get; set; } = [];
     public string? MotivoInactivacion { get; set; }
     public DateTime? FechaInactivacion { get; set; }
+    public Afiliado Afiliado { get; set; } = null!;
+    public Prestador Prestador { get; set; } = null!;
+    public Intermediario Intermediario { get; set; } = null!;
+    public Contratante Contratante { get; set; } = null!;
     public ICollection<AutorizacionDetalle> Detalles { get; set; } = [];
 
     public void ReemplazarDetalles(IEnumerable<(Guid IdServicio, DistribucionMonto Distribucion)> detalles)

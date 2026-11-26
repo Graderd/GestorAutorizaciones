@@ -41,3 +41,6 @@ dotnet_diagnostic.CA1707.severity = none
 [src/**.cs]
 dotnet_diagnostic.CA1707.severity = none
 dotnet_diagnostic.CA1710.severity = none
+
+[**/Persistencia/Migraciones/*.cs]
+generated_code = true

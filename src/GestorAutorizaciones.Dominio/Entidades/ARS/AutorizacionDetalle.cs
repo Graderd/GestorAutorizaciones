@@ -10,4 +10,6 @@ public class AutorizacionDetalle : EntidadBase<Guid>
     public decimal PorcentajeCobertura { get; set; }
     public decimal MontoArs { get; set; }
     public decimal MontoAfiliado { get; set; }
+    public Autorizacion Autorizacion { get; set; } = null!;
+    public Servicio Servicio { get; set; } = null!;
 }

@@ -1,6 +1,6 @@
 namespace GestorAutorizaciones.Dominio.Entidades.Comun;
 
-public abstract class EntidadBase<TId>
+public abstract class EntidadBase<TId> : IEntidadAuditable
 {
     public TId Id { get; set; } = default!;
     public string CreadoPor { get; set; } = string.Empty;

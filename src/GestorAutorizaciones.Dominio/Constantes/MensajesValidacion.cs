@@ -10,4 +10,21 @@ public static class MensajesValidacion
     public const string AUTORIZACION_MODIFICADA_POR_OTRO = "La autorizacion fue modificada por otro usuario. Recargue e intente de nuevo.";
     public const string REGISTRO_DUPLICADO = "Ya existe un registro con los mismos datos.";
     public const string ERROR_INESPERADO = "Ocurrio un error inesperado.";
+    public const string AFILIADO_REQUERIDO = "El afiliado es requerido.";
+    public const string PRESTADOR_REQUERIDO = "El prestador es requerido.";
+    public const string INTERMEDIARIO_REQUERIDO = "El intermediario es requerido.";
+    public const string SERVICIO_REQUERIDO = "El servicio es requerido.";
+    public const string DETALLES_EXCEDEN_MAXIMO = "La autorizacion no puede tener mas de 50 detalles.";
+    public const string SERVICIO_REPETIDO = "No se puede repetir un servicio en la misma autorizacion.";
+    public const string MONTO_FUERA_DE_RANGO = "El monto reclamado debe estar entre 0.01 y 99,999,999.99.";
+    public const string MONTO_MAXIMO_DOS_DECIMALES = "El monto reclamado admite como maximo 2 decimales.";
+    public const string CLAVE_IDEMPOTENCIA_REQUERIDA = "La clave de idempotencia es requerida y debe ser un GUID valido.";
+    public const string AFILIADO_NO_EXISTE = "El afiliado no existe o esta inactivo.";
+    public const string PRESTADOR_NO_EXISTE = "El prestador no existe o esta inactivo.";
+    public const string INTERMEDIARIO_NO_EXISTE = "El intermediario no existe o esta inactivo.";
+    public const string SERVICIO_NO_EXISTE = "El servicio no existe o esta inactivo.";
+    public const string CONTRATANTE_INACTIVO = "El contratante del afiliado esta inactivo.";
+    public const string SERVICIO_NO_COMPATIBLE_CON_PRESTADOR = "El servicio no es compatible con el tipo de prestador.";
+    public const string CLAVE_IDEMPOTENCIA_REUTILIZADA = "La clave de idempotencia ya se uso con una solicitud distinta.";
+    public const string SIN_REGLA_DISTRIBUCION = "No existe una regla de distribucion vigente para el servicio.";
 }

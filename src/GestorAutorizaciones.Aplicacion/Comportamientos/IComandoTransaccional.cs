@@ -1,0 +1,3 @@
+namespace GestorAutorizaciones.Aplicacion.Comportamientos;
+
+public interface IComandoTransaccional;

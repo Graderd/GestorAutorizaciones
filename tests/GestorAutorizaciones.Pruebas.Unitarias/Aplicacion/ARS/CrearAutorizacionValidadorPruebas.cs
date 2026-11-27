@@ -34,6 +34,14 @@ public class CrearAutorizacionValidadorPruebas
     }
 
     [Fact]
+    public void Detalle_nulo_falla()
+    {
+        var resultado = _validador.Validate(Comando([null!]));
+
+        resultado.Errors.ShouldContain(e => e.PropertyName == "Detalles[0]" && e.ErrorMessage == MensajesValidacion.DETALLE_NULO);
+    }
+
+    [Fact]
     public void Monto_cero_falla()
     {
         var resultado = _validador.Validate(Comando([new(Guid.NewGuid(), 0m)]));

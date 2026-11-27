@@ -9,11 +9,10 @@ public class ComportamientoValidacion<TSolicitud, TRespuesta>(IEnumerable<IValid
 {
     public async Task<TRespuesta> Handle(TSolicitud request, RequestHandlerDelegate<TRespuesta> next, CancellationToken cancellationToken)
     {
-        var contexto = new ValidationContext<TSolicitud>(request);
         var fallas = new List<FluentValidation.Results.ValidationFailure>();
         foreach (var validador in validadores)
         {
-            var resultado = await validador.ValidateAsync(contexto, cancellationToken);
+            var resultado = await validador.ValidateAsync(new ValidationContext<TSolicitud>(request), cancellationToken);
             fallas.AddRange(resultado.Errors);
         }
 
@@ -21,7 +20,7 @@ public class ComportamientoValidacion<TSolicitud, TRespuesta>(IEnumerable<IValid
         {
             var errores = fallas
                 .GroupBy(f => f.PropertyName)
-                .ToDictionary(g => g.Key, g => g.Select(f => f.ErrorMessage).Distinct().ToArray());
+                .ToDictionary(g => g.Key, g => g.Select(f => f.ErrorMessage).ToArray());
             throw new ExcepcionValidacion(errores);
         }
 

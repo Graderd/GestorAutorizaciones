@@ -98,11 +98,12 @@ public class CrearAutorizacionManejadorPruebas
 
     private CrearAutorizacionManejador CrearManejador() => new(
         _repositorioAutorizaciones,
-        _repositorioAfiliados,
-        _repositorioPrestadores,
-        _repositorioIntermediarios,
-        _repositorioServicios,
-        _repositorioCompatibilidades,
+        new ValidadorReferenciasAutorizacion(
+            _repositorioAfiliados,
+            _repositorioPrestadores,
+            _repositorioIntermediarios,
+            _repositorioServicios,
+            _repositorioCompatibilidades),
         _unidadDeTrabajo,
         _calculadora,
         _publicador,

@@ -9,4 +9,4 @@ public record CrearAutorizacionComando(
     Guid IdPrestador,
     Guid IdIntermediario,
     List<DetalleSolicitudDto> Detalles,
-    Guid ClaveIdempotencia) : IRequest<ResultadoCreacionAutorizacion>, IComandoTransaccional;
+    Guid ClaveIdempotencia) : IRequest<ResultadoCreacionAutorizacion>, IComandoTransaccional, IConDetallesSolicitud;

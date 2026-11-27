@@ -24,6 +24,7 @@ public static class ExtensionesAplicacion
         servicios.AddScoped<IMapper, ServiceMapper>();
         servicios.AddValidatorsFromAssembly(ensamblado, includeInternalTypes: true);
         servicios.TryAddSingleton(TimeProvider.System);
+        servicios.AddScoped<ValidadorReferenciasAutorizacion>();
 
         return servicios;
     }

@@ -37,6 +37,26 @@ public class ComportamientoValidacionPruebas
     }
 
     [Fact]
+    public async Task Cada_validador_aporta_sus_errores_una_sola_vez()
+    {
+        var validadorA = new InlineValidator<SolicitudPrueba>();
+        validadorA.RuleFor(x => x.Nombre).NotEmpty().WithMessage("a");
+        var validadorB = new InlineValidator<SolicitudPrueba>();
+        validadorB.RuleFor(x => x.Edad).GreaterThan(0).WithMessage("b");
+        var validadorC = new InlineValidator<SolicitudPrueba>();
+        validadorC.RuleFor(x => x.Nombre).MinimumLength(3).WithMessage("c");
+        var comportamiento = new ComportamientoValidacion<SolicitudPrueba, string>([validadorA, validadorB, validadorC]);
+
+        var excepcion = await Should.ThrowAsync<ExcepcionValidacion>(() => comportamiento.Handle(
+            new SolicitudPrueba(string.Empty, 0),
+            _ => Task.FromResult("ok"),
+            CancellationToken.None));
+
+        excepcion.Errores["Nombre"].ShouldBe(["a", "c"]);
+        excepcion.Errores["Edad"].ShouldBe(["b"]);
+    }
+
+    [Fact]
     public async Task Sin_errores_llama_a_next()
     {
         var validador = new InlineValidator<SolicitudPrueba>();

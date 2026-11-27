@@ -47,11 +47,12 @@ public sealed class CrearAutorizacionIntegracionPruebas(ContenedorSqlFixture fix
 
     private CrearAutorizacionManejador CrearManejador(ContextoAplicacion contexto) => new(
         new RepositorioAutorizaciones(contexto),
-        new RepositorioBase<Afiliado>(contexto),
-        new RepositorioBase<Prestador>(contexto),
-        new RepositorioBase<Intermediario>(contexto),
-        new RepositorioBase<Servicio>(contexto),
-        new RepositorioBase<TipoPrestadorTipoServicio>(contexto),
+        new ValidadorReferenciasAutorizacion(
+            new RepositorioBase<Afiliado>(contexto),
+            new RepositorioBase<Prestador>(contexto),
+            new RepositorioBase<Intermediario>(contexto),
+            new RepositorioBase<Servicio>(contexto),
+            new RepositorioBase<TipoPrestadorTipoServicio>(contexto)),
         new UnidadDeTrabajo(contexto),
         new CalculadoraDistribucionMontos(contexto, _proveedor.GetRequiredService<HybridCache>()),
         Substitute.For<IPublicadorEventos>(),
@@ -104,11 +105,12 @@ public sealed class CrearAutorizacionIntegracionPruebas(ContenedorSqlFixture fix
         var contextoPerdedor = Abrir(cadena);
         var manejador = new CrearAutorizacionManejador(
             new RepositorioAutorizacionesSinPrimeraLectura(contextoPerdedor),
-            new RepositorioBase<Afiliado>(contextoPerdedor),
-            new RepositorioBase<Prestador>(contextoPerdedor),
-            new RepositorioBase<Intermediario>(contextoPerdedor),
-            new RepositorioBase<Servicio>(contextoPerdedor),
-            new RepositorioBase<TipoPrestadorTipoServicio>(contextoPerdedor),
+            new ValidadorReferenciasAutorizacion(
+                new RepositorioBase<Afiliado>(contextoPerdedor),
+                new RepositorioBase<Prestador>(contextoPerdedor),
+                new RepositorioBase<Intermediario>(contextoPerdedor),
+                new RepositorioBase<Servicio>(contextoPerdedor),
+                new RepositorioBase<TipoPrestadorTipoServicio>(contextoPerdedor)),
             new UnidadDeTrabajo(contextoPerdedor),
             new CalculadoraDistribucionMontos(contextoPerdedor, _proveedor.GetRequiredService<HybridCache>()),
             Substitute.For<IPublicadorEventos>(),

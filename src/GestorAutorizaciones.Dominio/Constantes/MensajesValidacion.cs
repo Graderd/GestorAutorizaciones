@@ -27,4 +27,9 @@ public static class MensajesValidacion
     public const string SERVICIO_NO_COMPATIBLE_CON_PRESTADOR = "El servicio no es compatible con el tipo de prestador.";
     public const string CLAVE_IDEMPOTENCIA_REUTILIZADA = "La clave de idempotencia ya se uso con una solicitud distinta.";
     public const string SIN_REGLA_DISTRIBUCION = "No existe una regla de distribucion vigente para el servicio.";
+    public const string AUTORIZACION_NO_EXISTE = "La autorizacion no existe.";
+    public const string AUTORIZACION_REQUERIDA = "La autorizacion es requerida.";
+    public const string VERSION_REQUERIDA = "La version de la autorizacion es requerida.";
+    public const string DETALLE_NULO = "Los detalles no pueden contener elementos nulos.";
+    public const string MOTIVO_EXCEDE_MAXIMO = "El motivo de inactivacion admite como maximo 500 caracteres.";
 }

@@ -25,7 +25,10 @@ public class RepositorioAutorizaciones(ContextoAplicacion contexto)
     public Task<Autorizacion?> ObtenerConDetallesAsync(Guid id, CancellationToken cancelacion)
     {
         return Contexto.Autorizaciones
-            .Include(x => x.Detalles)
+            .Include(x => x.Afiliado).ThenInclude(a => a.Persona)
+            .Include(x => x.Prestador).ThenInclude(p => p.Contacto).ThenInclude(c => c.Persona)
+            .Include(x => x.Prestador).ThenInclude(p => p.Contacto).ThenInclude(c => c.Empresa)
+            .Include(x => x.Detalles).ThenInclude(d => d.Servicio).ThenInclude(s => s.TipoServicio)
             .FirstOrDefaultAsync(x => x.Id == id, cancelacion);
     }
 

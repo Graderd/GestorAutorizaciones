@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using GestorAutorizaciones.Dominio.Excepciones;
 using GestorAutorizaciones.Infraestructura.Persistencia.Servicios.Compartido;
 using GestorAutorizaciones.Infraestructura.Seguridad;
 using Microsoft.Extensions.Options;
@@ -39,6 +40,6 @@ public class ServicioCifradoPruebas
         var servicio = Crear("corta");
 
         servicio.Disponible.ShouldBeFalse();
-        Should.Throw<Exception>(() => servicio.Cifrar("x"));
+        Should.Throw<ExcepcionSistema>(() => servicio.Cifrar("x"));
     }
 }

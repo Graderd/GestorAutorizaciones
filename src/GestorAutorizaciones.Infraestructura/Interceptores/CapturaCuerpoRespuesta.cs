@@ -1,6 +1,6 @@
 namespace GestorAutorizaciones.Infraestructura.Interceptores;
 
-internal sealed class CapturaCuerpoRespuesta(Stream destino, int limite) : Stream
+public sealed class CapturaCuerpoRespuesta(Stream destino, int limite) : Stream
 {
     private readonly MemoryStream _captura = new();
 
@@ -45,6 +45,16 @@ internal sealed class CapturaCuerpoRespuesta(Stream destino, int limite) : Strea
     {
         Copiar(buffer.Span);
         await destino.WriteAsync(buffer, cancelacion);
+    }
+
+    protected override void Dispose(bool eliminando)
+    {
+        if (eliminando)
+        {
+            _captura.Dispose();
+        }
+
+        base.Dispose(eliminando);
     }
 
     private void Copiar(ReadOnlySpan<byte> buffer)

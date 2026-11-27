@@ -37,8 +37,9 @@ public sealed partial class InterceptorTraficoHttp(
         var marcaTiempo = DateTime.UtcNow;
         var cuerpoSolicitud = await LeerSolicitudAsync(contexto.Request);
         var cuerpoOriginal = contexto.Features.Get<IHttpResponseBodyFeature>()!;
-        var captura = new CapturaCuerpoRespuesta(cuerpoOriginal.Stream, LIMITE_BYTES + 1);
-        contexto.Features.Set<IHttpResponseBodyFeature>(new StreamResponseBodyFeature(captura, cuerpoOriginal));
+        using var captura = new CapturaCuerpoRespuesta(cuerpoOriginal.Stream, LIMITE_BYTES + 1);
+        var envoltorio = new StreamResponseBodyFeature(captura, cuerpoOriginal);
+        contexto.Features.Set<IHttpResponseBodyFeature>(envoltorio);
 
         try
         {
@@ -46,9 +47,22 @@ public sealed partial class InterceptorTraficoHttp(
         }
         finally
         {
+            await CompletarAsync(envoltorio);
             contexto.Features.Set(cuerpoOriginal);
             cronometro.Stop();
             Encolar(contexto, cuerpoSolicitud, captura, marcaTiempo, cronometro.ElapsedMilliseconds);
+        }
+    }
+
+    private async Task CompletarAsync(StreamResponseBodyFeature envoltorio)
+    {
+        try
+        {
+            await envoltorio.CompleteAsync();
+        }
+        catch (Exception excepcion) when (excepcion is IOException or InvalidOperationException or OperationCanceledException)
+        {
+            RegistrarFallo(excepcion);
         }
     }
 
@@ -125,7 +139,7 @@ public sealed partial class InterceptorTraficoHttp(
                 Ruta = contexto.Request.Path.Value ?? string.Empty,
                 QueryString = contexto.Request.QueryString.HasValue ? contexto.Request.QueryString.Value : null,
                 RequestBody = cifrar ? CifrarCuerpo(cuerpoSolicitud) : cuerpoSolicitud,
-                ResponseBody = cuerpoRespuesta,
+                ResponseBody = cifrar ? CifrarCuerpo(cuerpoRespuesta) : cuerpoRespuesta,
                 CodigoHttp = contexto.Response.StatusCode,
                 DuracionMs = duracionMs,
                 AgenteUsuario = agente.Length > 0 ? agente : null,
@@ -146,8 +160,24 @@ public sealed partial class InterceptorTraficoHttp(
             return cuerpo;
         }
 
-        return cifrado.Disponible ? cifrado.Cifrar(cuerpo) : MARCA_CIFRADO_NO_DISPONIBLE;
+        if (!cifrado.Disponible)
+        {
+            return MARCA_CIFRADO_NO_DISPONIBLE;
+        }
+
+        try
+        {
+            return cifrado.Cifrar(cuerpo);
+        }
+        catch (Exception excepcion)
+        {
+            RegistrarFalloCifrado(excepcion);
+            return MARCA_CIFRADO_NO_DISPONIBLE;
+        }
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "No se pudo cifrar el cuerpo del trafico http")]
+    private partial void RegistrarFalloCifrado(Exception excepcion);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "No se pudo registrar el trafico http")]
     private partial void RegistrarFallo(Exception excepcion);

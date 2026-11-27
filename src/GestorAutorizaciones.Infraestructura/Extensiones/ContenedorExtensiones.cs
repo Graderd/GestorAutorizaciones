@@ -43,8 +43,8 @@ public static class ContenedorExtensiones
         aplicacion.UseStatusCodePages(contexto => ConstructorRespuestasError.EscribirPorCodigoAsync(contexto.HttpContext));
         if (aplicacion.Environment.IsDevelopment() || aplicacion.Configuration.GetValue<bool>(CLAVE_DOCUMENTACION))
         {
-            aplicacion.MapOpenApi();
-            aplicacion.MapScalarApiReference();
+            aplicacion.MapOpenApi().AllowAnonymous();
+            aplicacion.MapScalarApiReference().AllowAnonymous();
         }
 
         aplicacion.UseRateLimiter();

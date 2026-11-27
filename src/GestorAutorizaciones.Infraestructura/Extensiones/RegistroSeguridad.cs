@@ -60,7 +60,8 @@ public static class RegistroSeguridad
         servicios.AddScoped<IServicioTokens, ServicioTokens>();
         servicios.AddScoped<IServicioInicioSesion, ServicioInicioSesion>();
         servicios.AddScoped<IServicioPermisos, ServicioPermisos>();
-        servicios.AddAuthorization();
+        servicios.AddAuthorization(opciones =>
+            opciones.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
         servicios.AddSingleton<IAuthorizationPolicyProvider, ProveedorPoliticasPermisos>();
         servicios.AddScoped<IAuthorizationHandler, ManejadorPermisos>();
 

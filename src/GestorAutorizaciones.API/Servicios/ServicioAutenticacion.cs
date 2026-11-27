@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using GestorAutorizaciones.Aplicacion.Interfaces.Servicios.Compartido;
+using GestorAutorizaciones.Aplicacion.Interfaces.Servicios.Seguridad;
 using GestorAutorizaciones.Dominio.Constantes.Permisos.Maestro;
 using GestorAutorizaciones.Infraestructura.Interceptores;
 
@@ -14,7 +15,7 @@ public class ServicioAutenticacion(IHttpContextAccessor accesor) : IServicioAute
 
     public bool EsSistema { get; set; }
 
-    public bool EsUsuarioMaestro => TienePermiso(PermisosMaestro.VER);
+    public bool EsUsuarioMaestro => Permisos().Contains(PermisosMaestro.VER);
 
     public string UsuarioSistema => USUARIO_SISTEMA;
 
@@ -24,13 +25,14 @@ public class ServicioAutenticacion(IHttpContextAccessor accesor) : IServicioAute
 
     public bool TienePermiso(string permiso)
     {
-        return Permisos().Contains(permiso);
+        var propios = Permisos();
+        return propios.Contains(PermisosMaestro.VER) || propios.Contains(permiso);
     }
 
     public bool TienePermiso(string[] permisos)
     {
         var propios = Permisos();
-        return permisos.Any(propios.Contains);
+        return propios.Contains(PermisosMaestro.VER) || permisos.Any(propios.Contains);
     }
 
     private ClaimsPrincipal? UsuarioAutenticado()
@@ -52,11 +54,27 @@ public class ServicioAutenticacion(IHttpContextAccessor accesor) : IServicioAute
 
     private IReadOnlySet<string> Permisos()
     {
-        if (UsuarioAutenticado() is null)
+        var usuario = UsuarioAutenticado();
+        var contexto = accesor.HttpContext;
+        if (usuario is null || contexto is null)
         {
             return _vacio;
         }
 
-        return accesor.HttpContext?.Items[ManejadorPermisos.CLAVE_ITEMS_PERMISOS] as IReadOnlySet<string> ?? _vacio;
+        if (contexto.Items[ManejadorPermisos.CLAVE_ITEMS_PERMISOS] is IReadOnlySet<string> enItems)
+        {
+            return enItems;
+        }
+
+        var servicioPermisos = contexto.RequestServices?.GetService<IServicioPermisos>();
+        if (servicioPermisos is null)
+        {
+            return _vacio;
+        }
+
+        var roles = usuario.FindAll(ClaimTypes.Role).Select(claim => claim.Value);
+        var permisos = servicioPermisos.ObtenerPermisosDeRolesAsync(roles, contexto.RequestAborted).GetAwaiter().GetResult();
+        contexto.Items[ManejadorPermisos.CLAVE_ITEMS_PERMISOS] = permisos;
+        return permisos;
     }
 }

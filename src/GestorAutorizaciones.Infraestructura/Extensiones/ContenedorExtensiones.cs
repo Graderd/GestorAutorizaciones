@@ -1,4 +1,5 @@
 using GestorAutorizaciones.Aplicacion.Interfaces.Servicios.Compartido;
+using GestorAutorizaciones.Infraestructura.Hubs;
 using GestorAutorizaciones.Infraestructura.Interceptores;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
@@ -18,7 +19,8 @@ public static class ContenedorExtensiones
             .AgregarAuditoriaMongo(configuracion)
             .AgregarRepositorios()
             .AgregarServicios<TServicioAutenticacion>()
-            .AgregarValidaciones();
+            .AgregarValidaciones()
+            .AgregarMensajeria(configuracion);
         servicios.AgregarSeguridad(configuracion);
         servicios.AddOpenApi(opciones =>
         {
@@ -44,6 +46,7 @@ public static class ContenedorExtensiones
         aplicacion.UseRateLimiter();
         aplicacion.UseAuthentication();
         aplicacion.UseAuthorization();
+        aplicacion.MapHub<HubAutorizaciones>(HubAutorizaciones.RUTA);
 
         return aplicacion;
     }

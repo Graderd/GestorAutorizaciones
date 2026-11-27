@@ -5,6 +5,7 @@ using System.Threading.RateLimiting;
 using GestorAutorizaciones.Aplicacion.Interfaces.Servicios.Seguridad;
 using GestorAutorizaciones.Dominio.Constantes;
 using GestorAutorizaciones.Dominio.Entidades.Seguridad;
+using GestorAutorizaciones.Infraestructura.Hubs;
 using GestorAutorizaciones.Infraestructura.Interceptores;
 using GestorAutorizaciones.Infraestructura.Persistencia.Contextos;
 using GestorAutorizaciones.Infraestructura.Persistencia.Servicios.Seguridad;
@@ -30,6 +31,7 @@ public static class RegistroSeguridad
     private const int SOLICITUDES_INICIO_SESION_POR_MINUTO = 10;
     private const string SECCION_PROXIES = "ProxiesConfiables";
     private const string CLIENTE_DESCONOCIDO = "desconocido";
+    private const string PARAMETRO_TOKEN_QUERY = "access_token";
 
     public static IServiceCollection AgregarSeguridad(this IServiceCollection servicios, IConfiguration configuracion)
     {
@@ -86,6 +88,19 @@ public static class RegistroSeguridad
                     ClockSkew = TimeSpan.FromMinutes(1),
                     NameClaimType = ClaimTypes.Name,
                     RoleClaimType = ClaimTypes.Role
+                };
+                opciones.Events ??= new JwtBearerEvents();
+                var recibirMensajeAnterior = opciones.Events.OnMessageReceived;
+                opciones.Events.OnMessageReceived = async contexto =>
+                {
+                    await recibirMensajeAnterior(contexto);
+                    if (string.IsNullOrEmpty(contexto.Token)
+                        && contexto.Request.Path.StartsWithSegments(HubAutorizaciones.RUTA, StringComparison.OrdinalIgnoreCase)
+                        && contexto.Request.Query.TryGetValue(PARAMETRO_TOKEN_QUERY, out var token)
+                        && !string.IsNullOrWhiteSpace(token))
+                    {
+                        contexto.Token = token.ToString();
+                    }
                 };
             });
 

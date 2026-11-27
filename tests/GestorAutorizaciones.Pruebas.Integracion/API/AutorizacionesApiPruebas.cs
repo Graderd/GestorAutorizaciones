@@ -74,7 +74,8 @@ public sealed class AutorizacionesApiPruebas(ContenedorSqlFixture fixture) : IAs
         cuerpo.GetProperty("traceId").GetString().ShouldNotBeNullOrEmpty();
         datos.GetProperty("idAfiliado").GetGuid().ShouldBe(_referencias.IdAfiliado);
         datos.GetProperty("montoReclamadoTotal").GetDecimal().ShouldBe(1500.25m);
-        _fabrica.Publicador.Eventos.OfType<AutorizacionCreada>().ShouldContain(e => e.IdAutorizacion == id && e.Usuario == "admin");
+        (await _fabrica.Harness.SeEntregoAsync<AutorizacionCreada>(
+            e => e.IdAutorizacion == id && e.Usuario == "admin")).ShouldBeTrue();
 
         using var obtenida = await cliente.GetAsync(respuesta.Headers.Location);
         obtenida.StatusCode.ShouldBe(HttpStatusCode.OK);

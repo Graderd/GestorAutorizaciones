@@ -6,6 +6,7 @@ using GestorAutorizaciones.Dominio.Entidades.Comun;
 using GestorAutorizaciones.Dominio.Entidades.Localidades;
 using GestorAutorizaciones.Dominio.Entidades.Relaciones;
 using GestorAutorizaciones.Dominio.Entidades.Seguridad;
+using MassTransit;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -23,6 +24,9 @@ public partial class ContextoAplicacion(
     IColaAuditoria? colaAuditoria = null,
     ILogger<ContextoAplicacion>? registrador = null) : IdentityDbContext<Usuario, Rol, Guid>(opciones)
 {
+    private const string ESQUEMA_MENSAJERIA = "Mensajeria";
+    private const string ESPACIO_NOMBRES_MENSAJERIA = "MassTransit";
+
     private readonly List<RegistroAuditoria> _auditoriaPendiente = [];
     private readonly ILogger _registro = (ILogger?)registrador ?? NullLogger.Instance;
 
@@ -81,6 +85,7 @@ public partial class ContextoAplicacion(
         {
             entradas = ChangeTracker.Entries()
                 .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
+                .Where(e => !EsEntidadMensajeria(e))
                 .ToList();
             registros = ConstructorRegistrosAuditoria.Construir(
                 entradas,
@@ -150,6 +155,7 @@ public partial class ContextoAplicacion(
         base.OnModelCreating(builder);
         builder.ApplyConfigurationsFromAssembly(typeof(ContextoAplicacion).Assembly);
         builder.HasSequence<long>("SecuenciaAutorizaciones", "ARS").StartsAt(1).IncrementsBy(1);
+        builder.AddTransactionalOutboxEntities(entidad => entidad.ToTable(entidad.Metadata.ClrType.Name, ESQUEMA_MENSAJERIA));
         ConfigurarIdentity(builder);
         AplicarRestriccionDeBorrado(builder);
     }
@@ -247,6 +253,11 @@ public partial class ContextoAplicacion(
                 && relacion.PrincipalEntityType.ClrType == typeof(Autorizacion);
             relacion.DeleteBehavior = esDetalle ? DeleteBehavior.Cascade : DeleteBehavior.Restrict;
         }
+    }
+
+    private static bool EsEntidadMensajeria(EntityEntry entrada)
+    {
+        return entrada.Metadata.ClrType.Namespace?.StartsWith(ESPACIO_NOMBRES_MENSAJERIA, StringComparison.Ordinal) == true;
     }
 
     private void AplicarAuditoria()

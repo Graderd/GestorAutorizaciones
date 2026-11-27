@@ -5,10 +5,13 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using GestorAutorizaciones.Infraestructura.Extensiones;
 using GestorAutorizaciones.Infraestructura.Seguridad;
 using GestorAutorizaciones.Aplicacion.Interfaces.Servicios.Compartido;
 using GestorAutorizaciones.Dominio.Entidades.Auditoria;
 using GestorAutorizaciones.Seeders;
+using MassTransit;
+using MassTransit.Testing;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -32,7 +35,9 @@ public sealed class FabricaApiPruebas(string cadenaConexion, string? cadenaMongo
 
     public string CadenaConexion => cadenaConexion;
 
-    public PublicadorEventosCaptura Publicador { get; } = new();
+    public Action<IServiceCollection>? ConfigurarServicios { get; set; }
+
+    public ITestHarness Harness => Services.GetTestHarness();
 
     public ColaAuditoriaCaptura ColaAuditoria { get; } = new();
 
@@ -66,9 +71,14 @@ public sealed class FabricaApiPruebas(string cadenaConexion, string? cadenaMongo
         return CreateClient();
     }
 
+    public Task<string> ObtenerTokenComoAsync(string nombreUsuario)
+    {
+        return _tokens.GetOrAdd(nombreUsuario, ObtenerTokenAsync);
+    }
+
     public async Task<HttpClient> CrearClienteComoAsync(string nombreUsuario)
     {
-        var token = await _tokens.GetOrAdd(nombreUsuario, ObtenerTokenAsync);
+        var token = await ObtenerTokenComoAsync(nombreUsuario);
         var cliente = CreateClient();
         cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return cliente;
@@ -120,13 +130,19 @@ public sealed class FabricaApiPruebas(string cadenaConexion, string? cadenaMongo
         }
         builder.ConfigureTestServices(servicios =>
         {
-            servicios.RemoveAll<IPublicadorEventos>();
-            servicios.AddSingleton<IPublicadorEventos>(Publicador);
+            servicios.AddMassTransitTestHarness(RegistroMensajeria.ConfigurarRegistro);
+            servicios.Configure<TestHarnessOptions>(opciones =>
+            {
+                opciones.TestTimeout = TimeSpan.FromSeconds(60);
+                opciones.TestInactivityTimeout = TimeSpan.FromSeconds(15);
+            });
             if (cadenaMongo is null)
             {
                 servicios.RemoveAll<IColaAuditoria>();
                 servicios.AddSingleton<IColaAuditoria>(ColaAuditoria);
             }
+
+            ConfigurarServicios?.Invoke(servicios);
         });
     }
 }
@@ -149,15 +165,3 @@ public sealed class ColaAuditoriaCaptura : IColaAuditoria
         return true;
     }
 }
-
-public sealed class PublicadorEventosCaptura : IPublicadorEventos
-{
-    public ConcurrentQueue<object> Eventos { get; } = new();
-
-    public Task PublicarAsync<T>(T evento, CancellationToken cancelacion) where T : class
-    {
-        Eventos.Enqueue(evento);
-        return Task.CompletedTask;
-    }
-}
-

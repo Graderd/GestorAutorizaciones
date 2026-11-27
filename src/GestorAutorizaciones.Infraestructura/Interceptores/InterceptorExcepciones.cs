@@ -39,6 +39,7 @@ public sealed partial class InterceptorExcepciones(RequestDelegate siguiente, IL
     private static ErrorClasificado Clasificar(Exception excepcion) => excepcion switch
     {
         ExcepcionValidacion validacion => new(StatusCodes.Status400BadRequest, validacion.Message, validacion.Errores),
+        ExcepcionNoAutorizado => new(StatusCodes.Status401Unauthorized, MensajesValidacion.CREDENCIALES_INVALIDAS, null),
         ExcepcionNoEncontrado noEncontrado => new(StatusCodes.Status404NotFound, noEncontrado.Message, null),
         ExcepcionConflicto conflicto => new(StatusCodes.Status409Conflict, conflicto.Message, null),
         ExcepcionSistema sistema => new(StatusCodes.Status500InternalServerError, sistema.Message, null),

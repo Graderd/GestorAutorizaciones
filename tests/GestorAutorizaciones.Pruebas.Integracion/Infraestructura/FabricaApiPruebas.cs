@@ -13,7 +13,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace GestorAutorizaciones.Pruebas.Integracion.Infraestructura;
 
-public sealed class FabricaApiPruebas(string cadenaConexion) : WebApplicationFactory<API::Program>
+public sealed class FabricaApiPruebas(string cadenaConexion, bool usarJwtReal = false) : WebApplicationFactory<API::Program>
 {
     private const decimal ESCALA = 0.001m;
     private static readonly SemaphoreSlim _candado = new(1, 1);
@@ -23,7 +23,9 @@ public sealed class FabricaApiPruebas(string cadenaConexion) : WebApplicationFac
 
     public PublicadorEventosCaptura Publicador { get; } = new();
 
-    public static async Task<FabricaApiPruebas> CrearAsync(ContenedorSqlFixture fixture)
+    public const string CLAVE_JWT_PRUEBAS = "clave-jwt-solo-para-pruebas-0123456789-abcdef";
+
+    public static async Task<FabricaApiPruebas> CrearAsync(ContenedorSqlFixture fixture, bool usarJwtReal = false)
     {
         await _candado.WaitAsync();
         try
@@ -36,7 +38,7 @@ public sealed class FabricaApiPruebas(string cadenaConexion) : WebApplicationFac
                 _cadenaSembrada = cadena;
             }
 
-            return new FabricaApiPruebas(_cadenaSembrada);
+            return new FabricaApiPruebas(_cadenaSembrada, usarJwtReal);
         }
         finally
         {
@@ -59,10 +61,15 @@ public sealed class FabricaApiPruebas(string cadenaConexion) : WebApplicationFac
     {
         builder.UseEnvironment("Pruebas");
         builder.UseSetting("ConnectionStrings:BaseDatos", cadenaConexion);
+        builder.UseSetting("Jwt:Clave", CLAVE_JWT_PRUEBAS);
         builder.ConfigureTestServices(servicios =>
         {
-            servicios.AddAuthentication(ManejadorAutenticacionPruebas.ESQUEMA)
-                .AddScheme<AuthenticationSchemeOptions, ManejadorAutenticacionPruebas>(ManejadorAutenticacionPruebas.ESQUEMA, _ => { });
+            if (!usarJwtReal)
+            {
+                servicios.AddAuthentication(ManejadorAutenticacionPruebas.ESQUEMA)
+                    .AddScheme<AuthenticationSchemeOptions, ManejadorAutenticacionPruebas>(ManejadorAutenticacionPruebas.ESQUEMA, _ => { });
+            }
+
             servicios.RemoveAll<IPublicadorEventos>();
             servicios.AddSingleton<IPublicadorEventos>(Publicador);
         });

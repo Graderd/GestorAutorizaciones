@@ -1,0 +1,105 @@
+using System.Security.Claims;
+using System.Text;
+using System.Threading.RateLimiting;
+using GestorAutorizaciones.Aplicacion.Interfaces.Servicios.Seguridad;
+using GestorAutorizaciones.Dominio.Constantes;
+using GestorAutorizaciones.Dominio.Entidades.Seguridad;
+using GestorAutorizaciones.Infraestructura.Interceptores;
+using GestorAutorizaciones.Infraestructura.Persistencia.Contextos;
+using GestorAutorizaciones.Infraestructura.Persistencia.Servicios.Seguridad;
+using GestorAutorizaciones.Infraestructura.Seguridad;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
+
+namespace GestorAutorizaciones.Infraestructura.Extensiones;
+
+public static class RegistroSeguridad
+{
+    public const string POLITICA_INICIO_SESION = "inicio-sesion";
+    private const int SOLICITUDES_INICIO_SESION_POR_MINUTO = 10;
+    private const string CLIENTE_DESCONOCIDO = "desconocido";
+
+    public static IServiceCollection AgregarSeguridad(this IServiceCollection servicios, IConfiguration configuracion)
+    {
+        servicios.AddOptions<OpcionesJwt>()
+            .Bind(configuracion.GetSection(OpcionesJwt.SECCION))
+            .Validate(
+                opciones => Encoding.UTF8.GetByteCount(opciones.Clave) >= OpcionesJwt.LONGITUD_MINIMA_CLAVE_BYTES,
+                $"La clave Jwt debe tener al menos {OpcionesJwt.LONGITUD_MINIMA_CLAVE_BYTES} bytes.")
+            .Validate(opciones => !string.IsNullOrWhiteSpace(opciones.Emisor), "El emisor Jwt es requerido.")
+            .Validate(opciones => !string.IsNullOrWhiteSpace(opciones.Audiencia), "La audiencia Jwt es requerida.")
+            .Validate(opciones => opciones.MinutosExpiracion > 0, "Los minutos de expiracion Jwt deben ser mayores que cero.")
+            .ValidateOnStart();
+
+        servicios.AddIdentityCore<Usuario>(opciones =>
+            {
+                opciones.User.RequireUniqueEmail = false;
+                opciones.Lockout.MaxFailedAccessAttempts = 5;
+                opciones.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+                opciones.Lockout.AllowedForNewUsers = true;
+            })
+            .AddRoles<Rol>()
+            .AddEntityFrameworkStores<ContextoAplicacion>()
+            .AddSignInManager();
+
+        servicios.AddScoped<IServicioTokens, ServicioTokens>();
+        servicios.AddScoped<IServicioInicioSesion, ServicioInicioSesion>();
+
+        servicios.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+        servicios.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+            .Configure<IOptions<OpcionesJwt>>((opciones, jwt) =>
+            {
+                var configuracionJwt = jwt.Value;
+                opciones.MapInboundClaims = true;
+                foreach (var manejador in opciones.TokenHandlers.OfType<JsonWebTokenHandler>())
+                {
+                    manejador.InboundClaimTypeMap[JwtRegisteredClaimNames.Name] = ClaimTypes.Name;
+                }
+
+                opciones.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuer = true,
+                    ValidIssuer = configuracionJwt.Emisor,
+                    ValidateAudience = true,
+                    ValidAudience = configuracionJwt.Audiencia,
+                    ValidateLifetime = true,
+                    ValidateIssuerSigningKey = true,
+                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(configuracionJwt.Clave)),
+                    ClockSkew = TimeSpan.FromMinutes(1),
+                    NameClaimType = ClaimTypes.Name,
+                    RoleClaimType = ClaimTypes.Role
+                };
+            });
+
+        servicios.AddRateLimiter(opciones =>
+        {
+            opciones.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            opciones.AddPolicy(POLITICA_INICIO_SESION, contexto => RateLimitPartition.GetFixedWindowLimiter(
+                contexto.Connection.RemoteIpAddress?.ToString() ?? CLIENTE_DESCONOCIDO,
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = SOLICITUDES_INICIO_SESION_POR_MINUTO,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0,
+                    AutoReplenishment = true
+                }));
+            opciones.OnRejected = async (contexto, cancelacion) =>
+            {
+                contexto.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+                await contexto.HttpContext.Response.WriteAsJsonAsync(
+                    ConstructorRespuestasError.Crear(contexto.HttpContext, StatusCodes.Status429TooManyRequests, MensajesValidacion.DEMASIADAS_SOLICITUDES),
+                    cancelacion);
+            };
+        });
+
+        return servicios;
+    }
+}

@@ -45,4 +45,9 @@ public static class MensajesValidacion
     public const string NO_AUTENTICADO = "Debe autenticarse para acceder a este recurso.";
     public const string ACCESO_DENEGADO = "No tiene permiso para realizar esta accion.";
     public const string RECURSO_NO_ENCONTRADO = "El recurso solicitado no existe.";
+    public const string CREDENCIALES_INVALIDAS = "Credenciales invalidas.";
+    public const string NOMBRE_USUARIO_REQUERIDO = "El nombre de usuario es requerido.";
+    public const string CONTRASENIA_REQUERIDA = "La contrasenia es requerida.";
+    public const string CREDENCIALES_EXCEDEN_MAXIMO = "El nombre de usuario y la contrasenia admiten como maximo 256 caracteres.";
+    public const string DEMASIADAS_SOLICITUDES = "Demasiadas solicitudes. Intente de nuevo mas tarde.";
 }

@@ -18,7 +18,7 @@ public static class ContenedorExtensiones
             .AgregarRepositorios()
             .AgregarServicios<TServicioAutenticacion>()
             .AgregarValidaciones();
-        servicios.AddAuthentication();
+        servicios.AgregarSeguridad(configuracion);
         servicios.AddAuthorization();
         servicios.AddOpenApi(opciones =>
         {
@@ -39,6 +39,7 @@ public static class ContenedorExtensiones
             aplicacion.MapScalarApiReference();
         }
 
+        aplicacion.UseRateLimiter();
         aplicacion.UseAuthentication();
         aplicacion.UseAuthorization();
 

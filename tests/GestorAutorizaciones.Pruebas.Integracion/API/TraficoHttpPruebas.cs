@@ -173,6 +173,22 @@ public sealed class TraficoHttpPruebas(ContenedorSqlFixture fixture)
         }
     }
 
+    [Fact]
+    public async Task La_cedula_del_afiliado_en_la_query_se_enmascara()
+    {
+        await using var fabrica = await FabricaApiPruebas.CrearAsync(fixture);
+        using var cliente = await fabrica.CrearClienteComoAsync("admin");
+
+        using var respuesta = await cliente.GetAsync("/api/v1/autorizaciones?numeroDocumentoAfiliado=00100000001&tamanioPagina=1");
+
+        respuesta.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var registro = fabrica.ColaAuditoria.Trafico.Single(t => t.Ruta == "/api/v1/autorizaciones");
+        registro.QueryString.ShouldNotBeNull();
+        registro.QueryString.ShouldNotContain("00100000001");
+        registro.QueryString.ShouldContain("numeroDocumentoAfiliado=***");
+        registro.QueryString.ShouldContain("tamanioPagina=1");
+    }
+
     private sealed class ServicioCifradoQueFalla : IServicioCifrado
     {
         public bool Disponible => true;

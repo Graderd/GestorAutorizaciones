@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Security.Claims;
 using System.Text;
@@ -120,6 +121,12 @@ public static class RegistroSeguridad
             opciones.OnRejected = async (contexto, cancelacion) =>
             {
                 contexto.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+                if (contexto.Lease.TryGetMetadata(MetadataName.RetryAfter, out var reintentarEn))
+                {
+                    contexto.HttpContext.Response.Headers.RetryAfter =
+                        Math.Max(1, (int)Math.Ceiling(reintentarEn.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
+                }
+
                 await contexto.HttpContext.Response.WriteAsJsonAsync(
                     ConstructorRespuestasError.Crear(contexto.HttpContext, StatusCodes.Status429TooManyRequests, MensajesValidacion.DEMASIADAS_SOLICITUDES),
                     cancelacion);

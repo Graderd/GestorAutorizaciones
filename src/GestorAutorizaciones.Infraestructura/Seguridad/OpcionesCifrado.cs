@@ -4,6 +4,7 @@ public class OpcionesCifrado
 {
     public const string SECCION = "Cifrado";
     public const int LONGITUD_CLAVE_BYTES = 32;
+    public const string ENTORNO_PRUEBAS = "Pruebas";
 
     public string Clave { get; set; } = string.Empty;
 

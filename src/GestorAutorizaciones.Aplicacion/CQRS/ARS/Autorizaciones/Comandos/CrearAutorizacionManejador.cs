@@ -89,7 +89,7 @@ public class CrearAutorizacionManejador(
         {
             await unidadDeTrabajo.GuardarCambiosAsync(cancellationToken);
         }
-        catch (ExcepcionConflicto excepcion) when (excepcion.Message == MensajesValidacion.REGISTRO_DUPLICADO)
+        catch (ExcepcionRegistroDuplicado)
         {
             unidadDeTrabajo.DescartarCambios();
             var ganadora = await repositorioAutorizaciones.ObtenerPorClaveIdempotenciaAsync(request.ClaveIdempotencia, cancellationToken);

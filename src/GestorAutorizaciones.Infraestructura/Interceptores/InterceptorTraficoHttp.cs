@@ -22,6 +22,8 @@ public sealed partial class InterceptorTraficoHttp(
     public const string SUFIJO_TRUNCADO = "…[truncado]";
     public const string MARCA_CIFRADO_NO_DISPONIBLE = "[cifrado-no-disponible]";
     private const string TIPO_JSON = "application/json";
+    private const string VALOR_ENMASCARADO = "***";
+    private const string PARAMETRO_DOCUMENTO_AFILIADO = "numeroDocumentoAfiliado";
 
     private static readonly string[] _rutasExcluidas = ["/salud", "/openapi", "/scalar", "/hubs"];
 
@@ -64,6 +66,32 @@ public sealed partial class InterceptorTraficoHttp(
         {
             RegistrarFallo(excepcion);
         }
+    }
+
+    public static string? EnmascararQueryString(QueryString consulta)
+    {
+        if (!consulta.HasValue || consulta.Value is null)
+        {
+            return null;
+        }
+
+        var pares = consulta.Value.TrimStart('?').Split('&');
+        for (var i = 0; i < pares.Length; i++)
+        {
+            var separador = pares[i].IndexOf('=', StringComparison.Ordinal);
+            if (separador < 0)
+            {
+                continue;
+            }
+
+            var nombre = Uri.UnescapeDataString(pares[i][..separador].Replace('+', ' '));
+            if (string.Equals(nombre, PARAMETRO_DOCUMENTO_AFILIADO, StringComparison.OrdinalIgnoreCase))
+            {
+                pares[i] = $"{pares[i][..separador]}={VALOR_ENMASCARADO}";
+            }
+        }
+
+        return "?" + string.Join('&', pares);
     }
 
     private static bool EstaExcluida(PathString ruta)
@@ -137,7 +165,7 @@ public sealed partial class InterceptorTraficoHttp(
                 DireccionIP = contexto.Connection.RemoteIpAddress?.ToString(),
                 Metodo = contexto.Request.Method,
                 Ruta = contexto.Request.Path.Value ?? string.Empty,
-                QueryString = contexto.Request.QueryString.HasValue ? contexto.Request.QueryString.Value : null,
+                QueryString = EnmascararQueryString(contexto.Request.QueryString),
                 RequestBody = cifrar ? CifrarCuerpo(cuerpoSolicitud) : cuerpoSolicitud,
                 ResponseBody = cifrar ? CifrarCuerpo(cuerpoRespuesta) : cuerpoRespuesta,
                 CodigoHttp = contexto.Response.StatusCode,

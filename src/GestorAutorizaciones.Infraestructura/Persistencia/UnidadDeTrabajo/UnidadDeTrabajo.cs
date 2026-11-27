@@ -45,7 +45,7 @@ public class UnidadDeTrabajo(ContextoAplicacion contexto) : IUnidadDeTrabajo
         }
         catch (DbUpdateException excepcion) when (EsViolacionUnica(excepcion))
         {
-            throw new ExcepcionConflicto(MensajesValidacion.REGISTRO_DUPLICADO, excepcion);
+            throw new ExcepcionRegistroDuplicado(excepcion);
         }
     }
 
@@ -61,7 +61,7 @@ public class UnidadDeTrabajo(ContextoAplicacion contexto) : IUnidadDeTrabajo
         }
         catch (DbUpdateException excepcion) when (EsViolacionUnica(excepcion))
         {
-            throw new ExcepcionConflicto(MensajesValidacion.REGISTRO_DUPLICADO, excepcion);
+            throw new ExcepcionRegistroDuplicado(excepcion);
         }
     }
 

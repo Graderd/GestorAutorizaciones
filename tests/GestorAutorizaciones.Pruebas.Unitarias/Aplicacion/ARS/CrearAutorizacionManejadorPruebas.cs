@@ -328,7 +328,7 @@ public class CrearAutorizacionManejadorPruebas
         _repositorioAutorizaciones.ObtenerPorClaveIdempotenciaAsync(comando.ClaveIdempotencia, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<Autorizacion?>(null), Task.FromResult<Autorizacion?>(ganadora));
         _unidadDeTrabajo.GuardarCambiosAsync(Arg.Any<CancellationToken>(), Arg.Any<bool>())
-            .ThrowsAsync(new ExcepcionConflicto(MensajesValidacion.REGISTRO_DUPLICADO));
+            .ThrowsAsync(new ExcepcionRegistroDuplicado());
 
         var resultado = await CrearManejador().Handle(comando, CancellationToken.None);
 
@@ -346,7 +346,7 @@ public class CrearAutorizacionManejadorPruebas
         _repositorioAutorizaciones.ObtenerPorClaveIdempotenciaAsync(comando.ClaveIdempotencia, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<Autorizacion?>(null), Task.FromResult<Autorizacion?>(ganadora));
         _unidadDeTrabajo.GuardarCambiosAsync(Arg.Any<CancellationToken>(), Arg.Any<bool>())
-            .ThrowsAsync(new ExcepcionConflicto(MensajesValidacion.REGISTRO_DUPLICADO));
+            .ThrowsAsync(new ExcepcionRegistroDuplicado());
 
         var excepcion = await Should.ThrowAsync<ExcepcionConflicto>(() => CrearManejador().Handle(comando, CancellationToken.None));
 
@@ -357,10 +357,21 @@ public class CrearAutorizacionManejadorPruebas
     public async Task Conflicto_que_no_es_por_clave_se_propaga()
     {
         _unidadDeTrabajo.GuardarCambiosAsync(Arg.Any<CancellationToken>(), Arg.Any<bool>())
-            .ThrowsAsync(new ExcepcionConflicto(MensajesValidacion.REGISTRO_DUPLICADO));
+            .ThrowsAsync(new ExcepcionRegistroDuplicado());
 
         var excepcion = await Should.ThrowAsync<ExcepcionConflicto>(() => CrearManejador().Handle(ComandoConsulta(), CancellationToken.None));
 
         excepcion.Message.ShouldBe(MensajesValidacion.REGISTRO_DUPLICADO);
+    }
+
+    [Fact]
+    public async Task Conflicto_generico_con_el_mismo_mensaje_no_se_trata_como_carrera()
+    {
+        _unidadDeTrabajo.GuardarCambiosAsync(Arg.Any<CancellationToken>(), Arg.Any<bool>())
+            .ThrowsAsync(new ExcepcionConflicto(MensajesValidacion.REGISTRO_DUPLICADO));
+
+        await Should.ThrowAsync<ExcepcionConflicto>(() => CrearManejador().Handle(ComandoConsulta(), CancellationToken.None));
+
+        _unidadDeTrabajo.DidNotReceive().DescartarCambios();
     }
 }

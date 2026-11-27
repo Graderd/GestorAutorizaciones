@@ -7,7 +7,7 @@ using Microsoft.Extensions.Caching.Hybrid;
 
 namespace GestorAutorizaciones.Infraestructura.Persistencia.Servicios.Seguridad;
 
-public class ServicioPermisos(ContextoAplicacion contexto, HybridCache cache) : IServicioPermisos
+public class ServicioPermisos(IDbContextFactory<ContextoAplicacion> fabricaContextos, HybridCache cache) : IServicioPermisos
 {
     public const string PREFIJO_CLAVE = "permisos-rol:";
 
@@ -35,6 +35,7 @@ public class ServicioPermisos(ContextoAplicacion contexto, HybridCache cache) : 
 
     private async Task<string[]> LeerPermisosAsync(string rol, CancellationToken cancelacion)
     {
+        await using var contexto = await fabricaContextos.CreateDbContextAsync(cancelacion);
         return await (
             from claim in contexto.Set<IdentityRoleClaim<Guid>>().AsNoTracking()
             join r in contexto.Roles.AsNoTracking() on claim.RoleId equals r.Id

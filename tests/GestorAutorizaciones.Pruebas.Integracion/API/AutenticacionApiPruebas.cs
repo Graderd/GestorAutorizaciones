@@ -128,6 +128,9 @@ public sealed class AutenticacionApiPruebas(ContenedorSqlFixture fixture) : IAsy
         var cuerpo = await Leer(respuesta);
         cuerpo.GetProperty("codigoStatus").GetInt32().ShouldBe(429);
         cuerpo.GetProperty("traceId").GetString().ShouldNotBeNullOrWhiteSpace();
+        respuesta.Headers.RetryAfter.ShouldNotBeNull();
+        respuesta.Headers.RetryAfter.Delta.ShouldNotBeNull();
+        respuesta.Headers.RetryAfter.Delta.Value.TotalSeconds.ShouldBeInRange(1, 60);
     }
 
     [Fact]

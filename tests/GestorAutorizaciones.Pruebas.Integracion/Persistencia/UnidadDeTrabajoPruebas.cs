@@ -93,7 +93,7 @@ public class UnidadDeTrabajoPruebas(ContenedorSqlFixture fixture)
         await unidad.GuardarCambiosAsync();
         await repositorio.AgregarAsync(new Pais { Codigo = "3", Descripcion = "Tres bis" });
 
-        var excepcion = await Should.ThrowAsync<ExcepcionConflicto>(() => unidad.GuardarCambiosAsync());
+        var excepcion = await Should.ThrowAsync<ExcepcionRegistroDuplicado>(() => unidad.GuardarCambiosAsync());
 
         excepcion.Message.ShouldBe(MensajesValidacion.REGISTRO_DUPLICADO);
         excepcion.InnerException.ShouldNotBeNull();

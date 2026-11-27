@@ -32,4 +32,8 @@ public static class MensajesValidacion
     public const string VERSION_REQUERIDA = "La version de la autorizacion es requerida.";
     public const string DETALLE_NULO = "Los detalles no pueden contener elementos nulos.";
     public const string MOTIVO_EXCEDE_MAXIMO = "El motivo de inactivacion admite como maximo 500 caracteres.";
+    public const string CURSOR_INVALIDO = "El cursor de paginacion no es valido.";
+    public const string DOCUMENTO_AFILIADO_INVALIDO = "El numero de documento del afiliado debe tener 11 digitos.";
+    public const string RANGO_FECHAS_INVALIDO = "La fecha desde no puede ser mayor que la fecha hasta.";
+    public const string TAMANIO_PAGINA_INVALIDO = "El tamanio de pagina debe estar entre 1 y 200.";
 }

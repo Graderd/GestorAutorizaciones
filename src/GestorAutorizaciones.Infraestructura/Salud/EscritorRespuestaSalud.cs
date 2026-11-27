@@ -18,7 +18,7 @@ public static class EscritorRespuestaSalud
                 nombre = entrada.Key,
                 estado = entrada.Value.Status.ToString(),
                 duracionMs = entrada.Value.Duration.TotalMilliseconds,
-                descripcion = entrada.Value.Description,
+                descripcion = entrada.Value.Status == HealthStatus.Healthy ? entrada.Value.Description : null,
                 error = entrada.Value.Exception?.GetType().Name
             })
         };

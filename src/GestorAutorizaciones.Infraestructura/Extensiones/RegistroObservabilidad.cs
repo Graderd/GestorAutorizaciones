@@ -27,6 +27,7 @@ public static class RegistroObservabilidad
     public const string RUTA_LISTO = "/salud/listo";
     private const string FUENTE_MASSTRANSIT = "MassTransit";
     private const string FUENTE_MONGO = "MongoDB.Driver.Core.Extensions.DiagnosticSources";
+    private static readonly TimeSpan TIEMPO_LIMITE_VERIFICACION = TimeSpan.FromSeconds(3);
     private const string PREFIJO_SALUD = "/salud";
 
     public static IServiceCollection AgregarObservabilidad(this IServiceCollection servicios, IConfiguration configuracion)
@@ -83,53 +84,47 @@ public static class RegistroObservabilidad
 
     private static Task<IConnection> CrearConexionRabbitAsync(IServiceProvider proveedor)
     {
-        var opciones = proveedor.GetRequiredService<IOptions<OpcionesRabbitMq>>().Value;
-        var fabrica = new ConnectionFactory
-        {
-            HostName = opciones.Host,
-            VirtualHost = opciones.VirtualHost,
-            UserName = opciones.Usuario,
-            Password = opciones.Contrasenia
-        };
-        return fabrica.CreateConnectionAsync();
+        return proveedor.GetRequiredService<ConexionRabbitSalud>().ObtenerAsync();
     }
 
     private static void AgregarVerificacionesSalud(this IServiceCollection servicios, IConfiguration configuracion)
     {
         string[] etiquetas = [ETIQUETA_LISTO];
+        var tiempoLimite = TIEMPO_LIMITE_VERIFICACION;
         var constructor = servicios.AddHealthChecks();
         constructor.AddSqlServer(
             proveedor => proveedor.GetRequiredService<IConfiguration>().GetConnectionString(RegistroPersistencia.NOMBRE_CADENA_CONEXION)!,
             name: "sqlserver",
-            tags: etiquetas);
+            tags: etiquetas, timeout: tiempoLimite);
 
         if (string.IsNullOrWhiteSpace(configuracion[$"{OpcionesMongo.SECCION}:CadenaConexion"]))
         {
-            constructor.AddCheck<VerificacionNoConfigurada>("mongodb", tags: etiquetas);
+            constructor.AddCheck<VerificacionNoConfigurada>("mongodb", tags: etiquetas, timeout: tiempoLimite);
         }
         else
         {
-            constructor.AddMongoDb(proveedor => proveedor.GetRequiredService<ContextoMongo>().Cliente, name: "mongodb", tags: etiquetas);
+            constructor.AddMongoDb(proveedor => proveedor.GetRequiredService<ContextoMongo>().Cliente, name: "mongodb", tags: etiquetas, timeout: tiempoLimite);
         }
 
         var hostRabbit = configuracion["RabbitMq:Host"];
         if (string.IsNullOrWhiteSpace(hostRabbit))
         {
-            constructor.AddCheck<VerificacionNoConfigurada>("rabbitmq", tags: etiquetas);
+            constructor.AddCheck<VerificacionNoConfigurada>("rabbitmq", tags: etiquetas, timeout: tiempoLimite);
         }
         else
         {
-            constructor.AddRabbitMQ(CrearConexionRabbitAsync, name: "rabbitmq", tags: etiquetas);
+            servicios.AddSingleton<ConexionRabbitSalud>();
+            constructor.AddRabbitMQ(CrearConexionRabbitAsync, name: "rabbitmq", tags: etiquetas, timeout: tiempoLimite);
         }
 
         var cadenaRedis = configuracion[$"{RegistroServicios.SECCION_REDIS}:CadenaConexion"];
         if (string.IsNullOrWhiteSpace(cadenaRedis))
         {
-            constructor.AddCheck<VerificacionNoConfigurada>("redis", tags: etiquetas);
+            constructor.AddCheck<VerificacionNoConfigurada>("redis", tags: etiquetas, timeout: tiempoLimite);
         }
         else
         {
-            constructor.AddRedis(cadenaRedis, name: "redis", tags: etiquetas);
+            constructor.AddRedis(RegistroServicios.CrearOpcionesRedis(cadenaRedis).ToString(), name: "redis", tags: etiquetas, timeout: tiempoLimite);
         }
     }
 }

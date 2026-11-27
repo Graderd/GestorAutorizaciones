@@ -7,6 +7,7 @@ using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.StackExchangeRedis;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using StackExchange.Redis;
 
@@ -18,6 +19,16 @@ public static class RegistroServicios
     private const int TIEMPO_CONEXION_REDIS_MS = 1000;
     private const int TIEMPO_COMANDO_REDIS_MS = 1000;
 
+    public static ConfigurationOptions CrearOpcionesRedis(string cadena)
+    {
+        var conexion = ConfigurationOptions.Parse(cadena);
+        conexion.AbortOnConnectFail = false;
+        conexion.ConnectTimeout = TIEMPO_CONEXION_REDIS_MS;
+        conexion.SyncTimeout = TIEMPO_COMANDO_REDIS_MS;
+        conexion.AsyncTimeout = TIEMPO_COMANDO_REDIS_MS;
+        return conexion;
+    }
+
     public static IServiceCollection AgregarCacheDistribuida(this IServiceCollection servicios, IConfiguration configuracion)
     {
         var cadena = configuracion[$"{SECCION_REDIS}:CadenaConexion"];
@@ -26,20 +37,18 @@ public static class RegistroServicios
             return servicios;
         }
 
+        servicios.TryAddSingleton(TimeProvider.System);
+
         servicios.AddStackExchangeRedisCache(opciones =>
         {
-            var conexion = ConfigurationOptions.Parse(cadena);
-            conexion.AbortOnConnectFail = false;
-            conexion.ConnectTimeout = TIEMPO_CONEXION_REDIS_MS;
-            conexion.SyncTimeout = TIEMPO_COMANDO_REDIS_MS;
-            conexion.AsyncTimeout = TIEMPO_COMANDO_REDIS_MS;
-            opciones.ConfigurationOptions = conexion;
+            opciones.ConfigurationOptions = CrearOpcionesRedis(cadena);
         });
         var original = servicios.Single(descriptor => descriptor.ServiceType == typeof(IDistributedCache));
         servicios.Remove(original);
         servicios.AddSingleton<IDistributedCache>(proveedor => new CacheDistribuidaTolerante(
             ActivatorUtilities.CreateInstance<RedisCache>(proveedor),
-            proveedor.GetRequiredService<ILogger<CacheDistribuidaTolerante>>()));
+            proveedor.GetRequiredService<ILogger<CacheDistribuidaTolerante>>(),
+            proveedor.GetRequiredService<TimeProvider>()));
 
         return servicios;
     }

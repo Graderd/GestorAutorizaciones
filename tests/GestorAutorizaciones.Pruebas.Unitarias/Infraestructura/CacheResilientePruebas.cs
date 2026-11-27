@@ -3,6 +3,7 @@ using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 using GestorAutorizaciones.Infraestructura.Extensiones;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
@@ -11,14 +12,20 @@ using StackExchange.Redis;
 
 namespace GestorAutorizaciones.Pruebas.Unitarias.Infraestructura;
 
-public sealed class CacheResilientePruebas
+public sealed class CacheResilientePruebas : IDisposable
 {
     private readonly IDistributedCache _interno = Substitute.For<IDistributedCache>();
+    private readonly FakeTimeProvider _reloj = new();
     private readonly CacheDistribuidaTolerante _cache;
 
     public CacheResilientePruebas()
     {
-        _cache = new CacheDistribuidaTolerante(_interno, NullLogger<CacheDistribuidaTolerante>.Instance);
+        _cache = new CacheDistribuidaTolerante(_interno, NullLogger<CacheDistribuidaTolerante>.Instance, _reloj);
+    }
+
+    public void Dispose()
+    {
+        _cache.Dispose();
     }
 
     [Fact]
@@ -92,5 +99,37 @@ public sealed class CacheResilientePruebas
         servicios.AgregarCacheDistribuida(new ConfigurationBuilder().Build());
 
         servicios.ShouldNotContain(d => d.ServiceType == typeof(IDistributedCache));
+    }
+
+    [Fact]
+    public async Task Tras_un_fallo_no_toca_redis_durante_la_ventana_y_luego_reintenta()
+    {
+        _interno.GetAsync("clave", Arg.Any<CancellationToken>())
+            .ThrowsAsync(new RedisConnectionException(ConnectionFailureType.UnableToConnect, "caido"));
+
+        await _cache.GetAsync("clave");
+        await _cache.GetAsync("clave");
+        await _cache.SetAsync("clave", [1]);
+        _cache.Get("clave");
+
+        await _interno.Received(1).GetAsync("clave", Arg.Any<CancellationToken>());
+        await _interno.DidNotReceive().SetAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<DistributedCacheEntryOptions>(), Arg.Any<CancellationToken>());
+        _interno.DidNotReceive().Get(Arg.Any<string>());
+
+        _reloj.Advance(CacheDistribuidaTolerante.VENTANA_CORTOCIRCUITO + TimeSpan.FromSeconds(1));
+        await _cache.GetAsync("clave");
+
+        await _interno.Received(2).GetAsync("clave", Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public void Dispose_libera_el_cache_interno()
+    {
+        var interno = Substitute.For<IDistributedCache, IDisposable>();
+        var cache = new CacheDistribuidaTolerante(interno, NullLogger<CacheDistribuidaTolerante>.Instance, _reloj);
+
+        cache.Dispose();
+
+        ((IDisposable)interno).Received(1).Dispose();
     }
 }

@@ -22,7 +22,7 @@ public static class RegistroPersistencia
                 throw new InvalidOperationException($"Falta la cadena de conexion '{NOMBRE_CADENA_CONEXION}'.");
             }
 
-            opciones.UseSqlServer(cadena, sql => sql.EnableRetryOnFailure());
+            opciones.UseSqlServer(cadena, sql => sql.EnableRetryOnFailure(5));
         }, ServiceLifetime.Scoped);
 
         return servicios;

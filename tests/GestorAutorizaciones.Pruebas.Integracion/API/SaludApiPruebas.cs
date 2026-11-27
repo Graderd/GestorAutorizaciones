@@ -52,7 +52,7 @@ public sealed class SaludApiPruebas(ContenedorSqlFixture fixture)
     {
         await using var fabrica = await FabricaApiPruebas.CrearAsync(fixture);
         fabrica.ConfigurarServicios = servicios => servicios.AddHealthChecks()
-            .AddCheck("dependencia-caida", () => HealthCheckResult.Unhealthy("caida"), ["listo"]);
+            .AddCheck("dependencia-caida", () => HealthCheckResult.Unhealthy("secreto-interno-xyz"), ["listo"]);
         using var cliente = fabrica.CrearClienteAnonimo();
 
         using var respuesta = await cliente.GetAsync("/salud/listo");
@@ -60,6 +60,7 @@ public sealed class SaludApiPruebas(ContenedorSqlFixture fixture)
         respuesta.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
         var cuerpo = JsonDocument.Parse(await respuesta.Content.ReadAsStringAsync()).RootElement;
         cuerpo.GetProperty("estado").GetString().ShouldBe("Unhealthy");
+        cuerpo.GetRawText().ShouldNotContain("secreto-interno-xyz");
     }
 
     [Fact]

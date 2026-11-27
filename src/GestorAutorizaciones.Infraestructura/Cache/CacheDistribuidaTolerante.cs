@@ -4,8 +4,19 @@ using StackExchange.Redis;
 
 namespace GestorAutorizaciones.Infraestructura.Cache;
 
-public sealed partial class CacheDistribuidaTolerante(IDistributedCache interno, ILogger<CacheDistribuidaTolerante> registro) : IDistributedCache
+public sealed partial class CacheDistribuidaTolerante(IDistributedCache interno, ILogger<CacheDistribuidaTolerante> registro, TimeProvider reloj) : IDistributedCache, IDisposable
 {
+    public static readonly TimeSpan VENTANA_CORTOCIRCUITO = TimeSpan.FromSeconds(30);
+    private const string ESPACIO_REDIS = "StackExchange.Redis";
+    private const string ESPACIO_CACHE_REDIS = "Microsoft.Extensions.Caching.StackExchangeRedis";
+
+    private long _abiertoHastaTicks;
+
+    public void Dispose()
+    {
+        (interno as IDisposable)?.Dispose();
+    }
+
     public byte[]? Get(string key)
     {
         return Ejecutar(() => interno.Get(key), null, nameof(Get));
@@ -72,11 +83,16 @@ public sealed partial class CacheDistribuidaTolerante(IDistributedCache interno,
 
     private T Ejecutar<T>(Func<T> operacion, T valorAlFallar, string nombre)
     {
+        if (CircuitoAbierto())
+        {
+            return valorAlFallar;
+        }
+
         try
         {
             return operacion();
         }
-        catch (Exception excepcion) when (excepcion is RedisConnectionException or RedisTimeoutException)
+        catch (Exception excepcion) when (EsFalloRedis(excepcion))
         {
             RegistrarFallo(excepcion, nombre);
             return valorAlFallar;
@@ -85,19 +101,48 @@ public sealed partial class CacheDistribuidaTolerante(IDistributedCache interno,
 
     private async Task<T> EjecutarAsync<T>(Func<Task<T>> operacion, T valorAlFallar, string nombre)
     {
+        if (CircuitoAbierto())
+        {
+            return valorAlFallar;
+        }
+
         try
         {
             return await operacion();
         }
-        catch (Exception excepcion) when (excepcion is RedisConnectionException or RedisTimeoutException)
+        catch (Exception excepcion) when (EsFalloRedis(excepcion))
         {
             RegistrarFallo(excepcion, nombre);
             return valorAlFallar;
         }
     }
 
+    private static bool EsFalloRedis(Exception excepcion)
+    {
+        if (excepcion is RedisConnectionException or RedisTimeoutException)
+        {
+            return true;
+        }
+
+        if (excepcion is not (ObjectDisposedException or TimeoutException))
+        {
+            return false;
+        }
+
+        var espacio = excepcion.TargetSite?.DeclaringType?.Namespace;
+        return espacio is not null
+            && (espacio.StartsWith(ESPACIO_REDIS, StringComparison.Ordinal)
+                || espacio.StartsWith(ESPACIO_CACHE_REDIS, StringComparison.Ordinal));
+    }
+
+    private bool CircuitoAbierto()
+    {
+        return reloj.GetUtcNow().UtcTicks < Interlocked.Read(ref _abiertoHastaTicks);
+    }
+
     private void RegistrarFallo(Exception excepcion, string operacion)
     {
+        Interlocked.Exchange(ref _abiertoHastaTicks, (reloj.GetUtcNow() + VENTANA_CORTOCIRCUITO).UtcTicks);
         RegistrarRedisNoDisponible(registro, operacion, excepcion.Message);
     }
 

@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Claims;
 using System.Text;
 using System.Threading.RateLimiting;
@@ -11,6 +12,7 @@ using GestorAutorizaciones.Infraestructura.Seguridad;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Configuration;
@@ -25,6 +27,7 @@ public static class RegistroSeguridad
 {
     public const string POLITICA_INICIO_SESION = "inicio-sesion";
     private const int SOLICITUDES_INICIO_SESION_POR_MINUTO = 10;
+    private const string SECCION_PROXIES = "ProxiesConfiables";
     private const string CLIENTE_DESCONOCIDO = "desconocido";
 
     public static IServiceCollection AgregarSeguridad(this IServiceCollection servicios, IConfiguration configuracion)
@@ -32,7 +35,7 @@ public static class RegistroSeguridad
         servicios.AddOptions<OpcionesJwt>()
             .Bind(configuracion.GetSection(OpcionesJwt.SECCION))
             .Validate(
-                opciones => Encoding.UTF8.GetByteCount(opciones.Clave) >= OpcionesJwt.LONGITUD_MINIMA_CLAVE_BYTES,
+                opciones => !string.IsNullOrWhiteSpace(opciones.Clave) && Encoding.UTF8.GetByteCount(opciones.Clave) >= OpcionesJwt.LONGITUD_MINIMA_CLAVE_BYTES,
                 $"La clave Jwt debe tener al menos {OpcionesJwt.LONGITUD_MINIMA_CLAVE_BYTES} bytes.")
             .Validate(opciones => !string.IsNullOrWhiteSpace(opciones.Emisor), "El emisor Jwt es requerido.")
             .Validate(opciones => !string.IsNullOrWhiteSpace(opciones.Audiencia), "La audiencia Jwt es requerida.")
@@ -50,6 +53,7 @@ public static class RegistroSeguridad
             .AddEntityFrameworkStores<ContextoAplicacion>()
             .AddSignInManager();
 
+        servicios.AgregarProxiesConfiables(configuracion);
         servicios.AddScoped<IServicioTokens, ServicioTokens>();
         servicios.AddScoped<IServicioInicioSesion, ServicioInicioSesion>();
 
@@ -70,6 +74,7 @@ public static class RegistroSeguridad
                     ValidIssuer = configuracionJwt.Emisor,
                     ValidateAudience = true,
                     ValidAudience = configuracionJwt.Audiencia,
+                    ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
                     ValidateLifetime = true,
                     ValidateIssuerSigningKey = true,
                     IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(configuracionJwt.Clave)),
@@ -101,5 +106,29 @@ public static class RegistroSeguridad
         });
 
         return servicios;
+    }
+
+    private static void AgregarProxiesConfiables(this IServiceCollection servicios, IConfiguration configuracion)
+    {
+        var seccion = configuracion.GetSection(SECCION_PROXIES);
+        var proxies = seccion.GetSection("Proxies").Get<string[]>() ?? [];
+        var redes = seccion.GetSection("Redes").Get<string[]>() ?? [];
+        servicios.Configure<ForwardedHeadersOptions>(opciones =>
+        {
+            opciones.ForwardedHeaders = proxies.Length + redes.Length > 0
+                ? ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+                : ForwardedHeaders.None;
+            opciones.KnownProxies.Clear();
+            opciones.KnownIPNetworks.Clear();
+            foreach (var proxy in proxies)
+            {
+                opciones.KnownProxies.Add(IPAddress.Parse(proxy));
+            }
+
+            foreach (var red in redes)
+            {
+                opciones.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(red));
+            }
+        });
     }
 }

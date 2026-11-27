@@ -31,6 +31,7 @@ public static class ContenedorExtensiones
 
     public static WebApplication UsarInfraestructura(this WebApplication aplicacion)
     {
+        aplicacion.UseForwardedHeaders();
         aplicacion.UseMiddleware<InterceptorExcepciones>();
         aplicacion.UseStatusCodePages(contexto => ConstructorRespuestasError.EscribirPorCodigoAsync(contexto.HttpContext));
         if (aplicacion.Environment.IsDevelopment())

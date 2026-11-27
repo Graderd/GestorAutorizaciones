@@ -131,6 +131,32 @@ public sealed class AutenticacionApiPruebas(ContenedorSqlFixture fixture) : IAsy
     }
 
     [Fact]
+    public async Task Encabezado_reenviado_de_origen_no_confiable_no_cambia_la_particion()
+    {
+        using var cliente = _fabrica.CrearCliente(null);
+
+        for (var intento = 1; intento <= 10; intento++)
+        {
+            using var solicitud = new HttpRequestMessage(HttpMethod.Post, RUTA)
+            {
+                Content = JsonContent.Create(new { nombreUsuario = "no.existe", contrasenia = CONTRASENIA })
+            };
+            solicitud.Headers.Add("X-Forwarded-For", $"203.0.113.{intento}");
+            using var permitida = await cliente.SendAsync(solicitud);
+            permitida.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        }
+
+        using var ultima = new HttpRequestMessage(HttpMethod.Post, RUTA)
+        {
+            Content = JsonContent.Create(new { nombreUsuario = "no.existe", contrasenia = CONTRASENIA })
+        };
+        ultima.Headers.Add("X-Forwarded-For", "203.0.113.200");
+        using var respuesta = await cliente.SendAsync(ultima);
+
+        respuesta.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
+    }
+
+    [Fact]
     public async Task Cinco_fallos_bloquean_la_cuenta()
     {
         await RestablecerAsync("digitador2");

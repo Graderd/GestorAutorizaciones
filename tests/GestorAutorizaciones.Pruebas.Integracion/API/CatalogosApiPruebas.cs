@@ -27,7 +27,7 @@ public sealed class CatalogosApiPruebas(ContenedorSqlFixture fixture) : IAsyncLi
     public async Task Afiliados_por_numero()
     {
         var (numero, _, idAfiliado) = await LeerAfiliadoAsync();
-        using var cliente = _fabrica.CrearCliente();
+        using var cliente = await _fabrica.CrearClienteComoAsync("admin");
 
         using var respuesta = await cliente.GetAsync($"{RUTA}/afiliados?texto={numero}");
 
@@ -50,7 +50,7 @@ public sealed class CatalogosApiPruebas(ContenedorSqlFixture fixture) : IAsyncLi
     public async Task Afiliados_por_documento()
     {
         var (_, documento, idAfiliado) = await LeerAfiliadoAsync();
-        using var cliente = _fabrica.CrearCliente();
+        using var cliente = await _fabrica.CrearClienteComoAsync("admin");
 
         using var respuesta = await cliente.GetAsync($"{RUTA}/afiliados?texto={documento}");
 
@@ -64,7 +64,7 @@ public sealed class CatalogosApiPruebas(ContenedorSqlFixture fixture) : IAsyncLi
     public async Task Servicios_filtrados_por_tipo()
     {
         var idTipo = await LeerIdTipoServicioAsync();
-        using var cliente = _fabrica.CrearCliente();
+        using var cliente = await _fabrica.CrearClienteComoAsync("admin");
 
         using var respuesta = await cliente.GetAsync($"{RUTA}/servicios?idTipoServicio={idTipo}&tamanioPagina=200");
 
@@ -80,7 +80,7 @@ public sealed class CatalogosApiPruebas(ContenedorSqlFixture fixture) : IAsyncLi
     [Fact]
     public async Task Tipos_servicios_devuelve_6()
     {
-        using var cliente = _fabrica.CrearCliente();
+        using var cliente = await _fabrica.CrearClienteComoAsync("admin");
 
         using var respuesta = await cliente.GetAsync($"{RUTA}/tipos-servicios");
 
@@ -91,7 +91,7 @@ public sealed class CatalogosApiPruebas(ContenedorSqlFixture fixture) : IAsyncLi
     [Fact]
     public async Task TamanioPagina_201_devuelve_400()
     {
-        using var cliente = _fabrica.CrearCliente();
+        using var cliente = await _fabrica.CrearClienteComoAsync("admin");
 
         using var respuesta = await cliente.GetAsync($"{RUTA}/afiliados?tamanioPagina=201");
 
@@ -107,7 +107,7 @@ public sealed class CatalogosApiPruebas(ContenedorSqlFixture fixture) : IAsyncLi
     [InlineData("indicePagina=100001")]
     public async Task Indice_pagina_invalido_devuelve_400(string consulta)
     {
-        using var cliente = _fabrica.CrearCliente();
+        using var cliente = await _fabrica.CrearClienteComoAsync("admin");
 
         using var respuesta = await cliente.GetAsync($"{RUTA}/afiliados?{consulta}");
 
@@ -126,7 +126,7 @@ public sealed class CatalogosApiPruebas(ContenedorSqlFixture fixture) : IAsyncLi
         var nombre = ((string)(await comando.ExecuteScalarAsync())!).Trim();
         var inicio = nombre[..Math.Min(3, nombre.Length)];
         var prefijo = Uri.EscapeDataString(inicio);
-        using var cliente = _fabrica.CrearCliente();
+        using var cliente = await _fabrica.CrearClienteComoAsync("admin");
 
         using var respuesta = await cliente.GetAsync($"{RUTA}/prestadores?texto={prefijo}&tamanioPagina=200");
 
@@ -139,7 +139,7 @@ public sealed class CatalogosApiPruebas(ContenedorSqlFixture fixture) : IAsyncLi
     [Fact]
     public async Task Busqueda_sin_resultados_devuelve_lista_vacia()
     {
-        using var cliente = _fabrica.CrearCliente();
+        using var cliente = await _fabrica.CrearClienteComoAsync("admin");
 
         using var respuesta = await cliente.GetAsync($"{RUTA}/afiliados?texto=ZZZ-NO-EXISTE-999");
 
@@ -157,7 +157,7 @@ public sealed class CatalogosApiPruebas(ContenedorSqlFixture fixture) : IAsyncLi
     [InlineData("tipos-prestadores")]
     public async Task Rutas_restantes_devuelven_200_con_nombres(string ruta)
     {
-        using var cliente = _fabrica.CrearCliente();
+        using var cliente = await _fabrica.CrearClienteComoAsync("admin");
 
         using var respuesta = await cliente.GetAsync($"{RUTA}/{ruta}?tamanioPagina=2");
 
@@ -174,7 +174,7 @@ public sealed class CatalogosApiPruebas(ContenedorSqlFixture fixture) : IAsyncLi
     [Fact]
     public async Task Paginacion_por_indice_avanza_sin_repetir()
     {
-        using var cliente = _fabrica.CrearCliente();
+        using var cliente = await _fabrica.CrearClienteComoAsync("admin");
 
         var primera = (await LeerAsync(await cliente.GetAsync($"{RUTA}/afiliados?indicePagina=1&tamanioPagina=3"))).GetProperty("datos");
         var segunda = (await LeerAsync(await cliente.GetAsync($"{RUTA}/afiliados?indicePagina=2&tamanioPagina=3"))).GetProperty("datos");
@@ -191,7 +191,7 @@ public sealed class CatalogosApiPruebas(ContenedorSqlFixture fixture) : IAsyncLi
     [Fact]
     public async Task Sin_autenticacion_devuelve_401()
     {
-        using var cliente = _fabrica.CrearCliente(null);
+        using var cliente = _fabrica.CrearClienteAnonimo();
 
         using var respuesta = await cliente.GetAsync($"{RUTA}/tipos-servicios");
 

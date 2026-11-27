@@ -1,6 +1,7 @@
 using GestorAutorizaciones.Aplicacion.CQRS.ARS.Catalogos.Consultas;
 using GestorAutorizaciones.Aplicacion.DTOS.ARS.Catalogos;
 using GestorAutorizaciones.Aplicacion.DTOS.Compartido.Wrappers;
+using GestorAutorizaciones.Dominio.Constantes.Permisos.ARS;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -12,6 +13,7 @@ namespace GestorAutorizaciones.API.Controllers;
 public class CatalogosController(ISender mediador) : ControladorBase
 {
     [HttpGet("afiliados")]
+    [Authorize(Policy = PermisosAfiliados.VER)]
     [ProducesResponseType<RespuestaApiBase<RespuestaPaginacionBase<AfiliadoDto>>>(StatusCodes.Status200OK)]
     [ProducesResponseType<RespuestaApiBase<object>>(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult> ListarAfiliados([FromQuery] FiltroCatalogoDto filtro, CancellationToken cancelacion)
@@ -20,6 +22,7 @@ public class CatalogosController(ISender mediador) : ControladorBase
     }
 
     [HttpGet("prestadores")]
+    [Authorize(Policy = PermisosPrestadores.VER)]
     [ProducesResponseType<RespuestaApiBase<RespuestaPaginacionBase<PrestadorDto>>>(StatusCodes.Status200OK)]
     [ProducesResponseType<RespuestaApiBase<object>>(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult> ListarPrestadores([FromQuery] FiltroCatalogoDto filtro, CancellationToken cancelacion)
@@ -28,6 +31,7 @@ public class CatalogosController(ISender mediador) : ControladorBase
     }
 
     [HttpGet("intermediarios")]
+    [Authorize(Policy = PermisosIntermediarios.VER)]
     [ProducesResponseType<RespuestaApiBase<RespuestaPaginacionBase<IntermediarioDto>>>(StatusCodes.Status200OK)]
     [ProducesResponseType<RespuestaApiBase<object>>(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult> ListarIntermediarios([FromQuery] FiltroCatalogoDto filtro, CancellationToken cancelacion)
@@ -36,6 +40,7 @@ public class CatalogosController(ISender mediador) : ControladorBase
     }
 
     [HttpGet("contratantes")]
+    [Authorize(Policy = PermisosContratantes.VER)]
     [ProducesResponseType<RespuestaApiBase<RespuestaPaginacionBase<ContratanteDto>>>(StatusCodes.Status200OK)]
     [ProducesResponseType<RespuestaApiBase<object>>(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult> ListarContratantes([FromQuery] FiltroCatalogoDto filtro, CancellationToken cancelacion)
@@ -44,6 +49,7 @@ public class CatalogosController(ISender mediador) : ControladorBase
     }
 
     [HttpGet("servicios")]
+    [Authorize(Policy = PermisosServicios.VER)]
     [ProducesResponseType<RespuestaApiBase<RespuestaPaginacionBase<ServicioDto>>>(StatusCodes.Status200OK)]
     [ProducesResponseType<RespuestaApiBase<object>>(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult> ListarServicios([FromQuery] FiltroCatalogoDto filtro, [FromQuery] Guid? idTipoServicio, CancellationToken cancelacion)
@@ -52,6 +58,7 @@ public class CatalogosController(ISender mediador) : ControladorBase
     }
 
     [HttpGet("tipos-prestadores")]
+    [Authorize(Policy = PermisosPrestadores.VER)]
     [ProducesResponseType<RespuestaApiBase<List<CatalogoDto>>>(StatusCodes.Status200OK)]
     public async Task<ActionResult> ListarTiposPrestadores(CancellationToken cancelacion)
     {
@@ -59,6 +66,7 @@ public class CatalogosController(ISender mediador) : ControladorBase
     }
 
     [HttpGet("tipos-servicios")]
+    [Authorize(Policy = PermisosServicios.VER)]
     [ProducesResponseType<RespuestaApiBase<List<CatalogoDto>>>(StatusCodes.Status200OK)]
     public async Task<ActionResult> ListarTiposServicios(CancellationToken cancelacion)
     {

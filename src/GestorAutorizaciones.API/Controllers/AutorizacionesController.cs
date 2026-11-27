@@ -4,6 +4,7 @@ using GestorAutorizaciones.Aplicacion.CQRS.ARS.Autorizaciones.Comandos;
 using GestorAutorizaciones.Aplicacion.CQRS.ARS.Autorizaciones.Consultas;
 using GestorAutorizaciones.Aplicacion.DTOS.ARS.Autorizaciones;
 using GestorAutorizaciones.Aplicacion.DTOS.Compartido.Wrappers;
+using GestorAutorizaciones.Dominio.Constantes.Permisos.ARS;
 using GestorAutorizaciones.Infraestructura.Filtros;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -19,6 +20,7 @@ public class AutorizacionesController(ISender mediador) : ControladorBase
     private const string DESCRIPCION_IF_MATCH = "ETag de la autorizacion con el formato \"<version>\" o W/\"<version>\".";
 
     [HttpPost]
+    [Authorize(Policy = PermisosAutorizaciones.CREAR)]
     [EncabezadoRequerido(LectorEncabezados.IDEMPOTENCY_KEY, DESCRIPCION_IDEMPOTENCIA, "uuid")]
     [ProducesResponseType<RespuestaApiBase<AutorizacionDto>>(StatusCodes.Status201Created)]
     [ProducesResponseType<RespuestaApiBase<AutorizacionDto>>(StatusCodes.Status200OK)]
@@ -44,6 +46,7 @@ public class AutorizacionesController(ISender mediador) : ControladorBase
     }
 
     [HttpPut("{id:guid}")]
+    [Authorize(Policy = PermisosAutorizaciones.EDITAR)]
     [EncabezadoRequerido(LectorEncabezados.IF_MATCH, DESCRIPCION_IF_MATCH)]
     [ProducesResponseType<RespuestaApiBase<AutorizacionDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType<RespuestaApiBase<object>>(StatusCodes.Status400BadRequest)]
@@ -60,6 +63,7 @@ public class AutorizacionesController(ISender mediador) : ControladorBase
     }
 
     [HttpGet]
+    [Authorize(Policy = PermisosAutorizaciones.VER)]
     [ProducesResponseType<RespuestaApiBase<RespuestaPaginacionBase<AutorizacionListadoDto>>>(StatusCodes.Status200OK)]
     [ProducesResponseType<RespuestaApiBase<object>>(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult> Listar([FromQuery] ListarAutorizacionesSolicitud solicitud, CancellationToken cancelacion)
@@ -69,6 +73,7 @@ public class AutorizacionesController(ISender mediador) : ControladorBase
     }
 
     [HttpGet("{id:guid}")]
+    [Authorize(Policy = PermisosAutorizaciones.VER)]
     [ProducesResponseType<RespuestaApiBase<AutorizacionDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType<RespuestaApiBase<object>>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult> Obtener(Guid id, CancellationToken cancelacion)
@@ -79,6 +84,7 @@ public class AutorizacionesController(ISender mediador) : ControladorBase
     }
 
     [HttpPost("{id:guid}/inactivacion")]
+    [Authorize(Policy = PermisosAutorizaciones.INACTIVAR)]
     [EncabezadoRequerido(LectorEncabezados.IF_MATCH, DESCRIPCION_IF_MATCH)]
     [ProducesResponseType<RespuestaApiBase<AutorizacionDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType<RespuestaApiBase<object>>(StatusCodes.Status400BadRequest)]

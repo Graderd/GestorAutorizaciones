@@ -20,7 +20,7 @@ public sealed class AutenticacionApiPruebas(ContenedorSqlFixture fixture) : IAsy
 
     public async Task InitializeAsync()
     {
-        _fabrica = await FabricaApiPruebas.CrearAsync(fixture, usarJwtReal: true);
+        _fabrica = await FabricaApiPruebas.CrearAsync(fixture);
     }
 
     public async Task DisposeAsync()
@@ -31,7 +31,7 @@ public sealed class AutenticacionApiPruebas(ContenedorSqlFixture fixture) : IAsy
     [Fact]
     public async Task Login_admin_ok_devuelve_token()
     {
-        using var cliente = _fabrica.CrearCliente(null);
+        using var cliente = _fabrica.CrearClienteAnonimo();
 
         using var respuesta = await Iniciar(cliente, "admin", CONTRASENIA);
 
@@ -49,7 +49,7 @@ public sealed class AutenticacionApiPruebas(ContenedorSqlFixture fixture) : IAsy
     [Fact]
     public async Task Sin_token_los_endpoints_protegidos_devuelven_401()
     {
-        using var cliente = _fabrica.CrearCliente(null);
+        using var cliente = _fabrica.CrearClienteAnonimo();
 
         using var respuesta = await cliente.GetAsync("/api/v1/tipos-servicios");
 
@@ -60,7 +60,7 @@ public sealed class AutenticacionApiPruebas(ContenedorSqlFixture fixture) : IAsy
     public async Task Contrasenia_erronea_devuelve_401()
     {
         await RestablecerAsync("supervisor1");
-        using var cliente = _fabrica.CrearCliente(null);
+        using var cliente = _fabrica.CrearClienteAnonimo();
 
         using var respuesta = await Iniciar(cliente, "supervisor1", CONTRASENIA_ERRONEA);
 
@@ -71,7 +71,7 @@ public sealed class AutenticacionApiPruebas(ContenedorSqlFixture fixture) : IAsy
     [Fact]
     public async Task Usuario_inexistente_devuelve_el_mismo_401()
     {
-        using var cliente = _fabrica.CrearCliente(null);
+        using var cliente = _fabrica.CrearClienteAnonimo();
 
         using var respuesta = await Iniciar(cliente, "no.existe", CONTRASENIA);
 
@@ -81,7 +81,7 @@ public sealed class AutenticacionApiPruebas(ContenedorSqlFixture fixture) : IAsy
     [Fact]
     public async Task Usuario_bloqueado1_devuelve_401()
     {
-        using var cliente = _fabrica.CrearCliente(null);
+        using var cliente = _fabrica.CrearClienteAnonimo();
 
         using var respuesta = await Iniciar(cliente, "bloqueado1", CONTRASENIA);
 
@@ -91,7 +91,7 @@ public sealed class AutenticacionApiPruebas(ContenedorSqlFixture fixture) : IAsy
     [Fact]
     public async Task Usuario_inactivo1_devuelve_401()
     {
-        using var cliente = _fabrica.CrearCliente(null);
+        using var cliente = _fabrica.CrearClienteAnonimo();
 
         using var respuesta = await Iniciar(cliente, "inactivo1", CONTRASENIA);
 
@@ -101,7 +101,7 @@ public sealed class AutenticacionApiPruebas(ContenedorSqlFixture fixture) : IAsy
     [Fact]
     public async Task Solicitud_sin_credenciales_devuelve_400()
     {
-        using var cliente = _fabrica.CrearCliente(null);
+        using var cliente = _fabrica.CrearClienteAnonimo();
 
         using var respuesta = await Iniciar(cliente, "", "");
 
@@ -114,7 +114,7 @@ public sealed class AutenticacionApiPruebas(ContenedorSqlFixture fixture) : IAsy
     [Fact]
     public async Task Once_intentos_por_minuto_devuelve_429()
     {
-        using var cliente = _fabrica.CrearCliente(null);
+        using var cliente = _fabrica.CrearClienteAnonimo();
 
         for (var intento = 1; intento <= 10; intento++)
         {
@@ -133,7 +133,7 @@ public sealed class AutenticacionApiPruebas(ContenedorSqlFixture fixture) : IAsy
     [Fact]
     public async Task Encabezado_reenviado_de_origen_no_confiable_no_cambia_la_particion()
     {
-        using var cliente = _fabrica.CrearCliente(null);
+        using var cliente = _fabrica.CrearClienteAnonimo();
 
         for (var intento = 1; intento <= 10; intento++)
         {
@@ -160,7 +160,7 @@ public sealed class AutenticacionApiPruebas(ContenedorSqlFixture fixture) : IAsy
     public async Task Cinco_fallos_bloquean_la_cuenta()
     {
         await RestablecerAsync("digitador2");
-        using var cliente = _fabrica.CrearCliente(null);
+        using var cliente = _fabrica.CrearClienteAnonimo();
 
         for (var intento = 1; intento <= 5; intento++)
         {

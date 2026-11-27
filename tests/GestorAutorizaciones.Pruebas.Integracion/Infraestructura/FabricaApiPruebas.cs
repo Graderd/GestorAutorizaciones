@@ -1,23 +1,33 @@
 extern alias API;
 
 using System.Collections.Concurrent;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using GestorAutorizaciones.Infraestructura.Seguridad;
 using GestorAutorizaciones.Aplicacion.Interfaces.Servicios.Compartido;
 using GestorAutorizaciones.Seeders;
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
 
 namespace GestorAutorizaciones.Pruebas.Integracion.Infraestructura;
 
-public sealed class FabricaApiPruebas(string cadenaConexion, bool usarJwtReal = false) : WebApplicationFactory<API::Program>
+public sealed class FabricaApiPruebas(string cadenaConexion) : WebApplicationFactory<API::Program>
 {
+    private const string CONTRASENIA_DEMO = "Demo#2026";
     private const decimal ESCALA = 0.001m;
     private static readonly SemaphoreSlim _candado = new(1, 1);
     private static string? _cadenaSembrada;
+
+    private readonly ConcurrentDictionary<string, Task<string>> _tokens = new();
 
     public string CadenaConexion => cadenaConexion;
 
@@ -25,7 +35,7 @@ public sealed class FabricaApiPruebas(string cadenaConexion, bool usarJwtReal = 
 
     public const string CLAVE_JWT_PRUEBAS = "clave-jwt-solo-para-pruebas-0123456789-abcdef";
 
-    public static async Task<FabricaApiPruebas> CrearAsync(ContenedorSqlFixture fixture, bool usarJwtReal = false)
+    public static async Task<FabricaApiPruebas> CrearAsync(ContenedorSqlFixture fixture)
     {
         await _candado.WaitAsync();
         try
@@ -38,7 +48,7 @@ public sealed class FabricaApiPruebas(string cadenaConexion, bool usarJwtReal = 
                 _cadenaSembrada = cadena;
             }
 
-            return new FabricaApiPruebas(_cadenaSembrada, usarJwtReal);
+            return new FabricaApiPruebas(_cadenaSembrada);
         }
         finally
         {
@@ -46,15 +56,51 @@ public sealed class FabricaApiPruebas(string cadenaConexion, bool usarJwtReal = 
         }
     }
 
-    public HttpClient CrearCliente(string? rol = "Administrador")
+    public HttpClient CrearClienteAnonimo()
     {
-        var cliente = CreateClient();
-        if (rol is not null)
-        {
-            cliente.DefaultRequestHeaders.Add(ManejadorAutenticacionPruebas.ENCABEZADO, rol);
-        }
+        return CreateClient();
+    }
 
+    public async Task<HttpClient> CrearClienteComoAsync(string nombreUsuario)
+    {
+        var token = await _tokens.GetOrAdd(nombreUsuario, ObtenerTokenAsync);
+        var cliente = CreateClient();
+        cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return cliente;
+    }
+
+    public string GenerarTokenExpirado(string nombreUsuario)
+    {
+        var ahora = DateTime.UtcNow;
+        var descriptor = new SecurityTokenDescriptor
+        {
+            Issuer = Services.GetRequiredService<IOptions<OpcionesJwt>>().Value.Emisor,
+            Audience = Services.GetRequiredService<IOptions<OpcionesJwt>>().Value.Audiencia,
+            IssuedAt = ahora.AddHours(-3),
+            NotBefore = ahora.AddHours(-3),
+            Expires = ahora.AddHours(-2),
+            Claims = new Dictionary<string, object>
+            {
+                [JwtRegisteredClaimNames.Sub] = Guid.NewGuid().ToString(),
+                [JwtRegisteredClaimNames.Name] = nombreUsuario,
+                ["role"] = new[] { "Administrador" }
+            },
+            SigningCredentials = new SigningCredentials(
+                new SymmetricSecurityKey(Encoding.UTF8.GetBytes(CLAVE_JWT_PRUEBAS)),
+                SecurityAlgorithms.HmacSha256)
+        };
+        return new JsonWebTokenHandler().CreateToken(descriptor);
+    }
+
+    private async Task<string> ObtenerTokenAsync(string nombreUsuario)
+    {
+        using var cliente = CreateClient();
+        using var respuesta = await cliente.PostAsJsonAsync(
+            "/api/v1/autenticacion/iniciar-sesion",
+            new { nombreUsuario, contrasenia = CONTRASENIA_DEMO });
+        respuesta.EnsureSuccessStatusCode();
+        var cuerpo = await respuesta.Content.ReadFromJsonAsync<JsonElement>();
+        return cuerpo.GetProperty("datos").GetProperty("token").GetString()!;
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -64,12 +110,6 @@ public sealed class FabricaApiPruebas(string cadenaConexion, bool usarJwtReal = 
         builder.UseSetting("Jwt:Clave", CLAVE_JWT_PRUEBAS);
         builder.ConfigureTestServices(servicios =>
         {
-            if (!usarJwtReal)
-            {
-                servicios.AddAuthentication(ManejadorAutenticacionPruebas.ESQUEMA)
-                    .AddScheme<AuthenticationSchemeOptions, ManejadorAutenticacionPruebas>(ManejadorAutenticacionPruebas.ESQUEMA, _ => { });
-            }
-
             servicios.RemoveAll<IPublicadorEventos>();
             servicios.AddSingleton<IPublicadorEventos>(Publicador);
         });

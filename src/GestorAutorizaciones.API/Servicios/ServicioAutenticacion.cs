@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using GestorAutorizaciones.Aplicacion.Interfaces.Servicios.Compartido;
-using GestorAutorizaciones.Dominio.Constantes;
 using GestorAutorizaciones.Dominio.Constantes.Permisos.Maestro;
+using GestorAutorizaciones.Infraestructura.Interceptores;
 
 namespace GestorAutorizaciones.API.Servicios;
 
@@ -9,6 +9,8 @@ public class ServicioAutenticacion(IHttpContextAccessor accesor) : IServicioAute
 {
     private const string USUARIO_SISTEMA = "Sistema";
     private const string ID_SISTEMA = "0";
+
+    private static readonly IReadOnlySet<string> _vacio = new HashSet<string>();
 
     public bool EsSistema { get; set; }
 
@@ -48,17 +50,13 @@ public class ServicioAutenticacion(IHttpContextAccessor accesor) : IServicioAute
         return string.IsNullOrWhiteSpace(valor) ? null : valor;
     }
 
-    private HashSet<string> Permisos()
+    private IReadOnlySet<string> Permisos()
     {
-        var usuario = UsuarioAutenticado();
-        if (usuario is null)
+        if (UsuarioAutenticado() is null)
         {
-            return [];
+            return _vacio;
         }
 
-        return usuario.Claims
-            .Where(claim => claim.Type == TiposClaims.PERMISO)
-            .Select(claim => claim.Value)
-            .ToHashSet(StringComparer.Ordinal);
+        return accesor.HttpContext?.Items[ManejadorPermisos.CLAVE_ITEMS_PERMISOS] as IReadOnlySet<string> ?? _vacio;
     }
 }

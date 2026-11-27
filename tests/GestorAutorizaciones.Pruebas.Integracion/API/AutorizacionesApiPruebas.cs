@@ -56,7 +56,7 @@ public sealed class AutorizacionesApiPruebas(ContenedorSqlFixture fixture) : IAs
     [Fact]
     public async Task Crear_devuelve_201_Location_y_ETag()
     {
-        using var cliente = _fabrica.CrearCliente();
+        using var cliente = await _fabrica.CrearClienteComoAsync("admin");
 
         using var respuesta = await PublicarAsync(cliente, Guid.NewGuid(), CuerpoCrear(1500.25m));
 
@@ -74,7 +74,7 @@ public sealed class AutorizacionesApiPruebas(ContenedorSqlFixture fixture) : IAs
         cuerpo.GetProperty("traceId").GetString().ShouldNotBeNullOrEmpty();
         datos.GetProperty("idAfiliado").GetGuid().ShouldBe(_referencias.IdAfiliado);
         datos.GetProperty("montoReclamadoTotal").GetDecimal().ShouldBe(1500.25m);
-        _fabrica.Publicador.Eventos.OfType<AutorizacionCreada>().ShouldContain(e => e.IdAutorizacion == id && e.Usuario == "prueba.administrador");
+        _fabrica.Publicador.Eventos.OfType<AutorizacionCreada>().ShouldContain(e => e.IdAutorizacion == id && e.Usuario == "admin");
 
         using var obtenida = await cliente.GetAsync(respuesta.Headers.Location);
         obtenida.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -84,7 +84,7 @@ public sealed class AutorizacionesApiPruebas(ContenedorSqlFixture fixture) : IAs
     [Fact]
     public async Task Crear_sin_Idempotency_Key_devuelve_400()
     {
-        using var cliente = _fabrica.CrearCliente();
+        using var cliente = await _fabrica.CrearClienteComoAsync("admin");
 
         using var respuesta = await PublicarAsync(cliente, null, CuerpoCrear(100m));
 
@@ -97,7 +97,7 @@ public sealed class AutorizacionesApiPruebas(ContenedorSqlFixture fixture) : IAs
     [Fact]
     public async Task Crear_repetida_devuelve_200_misma_autorizacion()
     {
-        using var cliente = _fabrica.CrearCliente();
+        using var cliente = await _fabrica.CrearClienteComoAsync("admin");
         var clave = Guid.NewGuid();
 
         using var primera = await PublicarAsync(cliente, clave, CuerpoCrear(320.10m));
@@ -115,7 +115,7 @@ public sealed class AutorizacionesApiPruebas(ContenedorSqlFixture fixture) : IAs
     [Fact]
     public async Task Crear_con_misma_clave_y_otro_cuerpo_devuelve_409()
     {
-        using var cliente = _fabrica.CrearCliente();
+        using var cliente = await _fabrica.CrearClienteComoAsync("admin");
         var clave = Guid.NewGuid();
 
         using var primera = await PublicarAsync(cliente, clave, CuerpoCrear(50m));
@@ -131,7 +131,7 @@ public sealed class AutorizacionesApiPruebas(ContenedorSqlFixture fixture) : IAs
     {
         var clave = Guid.NewGuid();
         var cuerpo = CuerpoCrear(777.77m);
-        using var cliente = _fabrica.CrearCliente();
+        using var cliente = await _fabrica.CrearClienteComoAsync("admin");
 
         var tareas = Enumerable.Range(0, 10).Select(async _ =>
         {
@@ -153,7 +153,7 @@ public sealed class AutorizacionesApiPruebas(ContenedorSqlFixture fixture) : IAs
     [Fact]
     public async Task Crear_con_Guid_invalido_en_cuerpo_devuelve_400_formato_base()
     {
-        using var cliente = _fabrica.CrearCliente();
+        using var cliente = await _fabrica.CrearClienteComoAsync("admin");
         var json = $$"""
             {"idAfiliado":"no-es-un-guid","idPrestador":"{{_referencias.IdPrestador}}","idIntermediario":"{{_referencias.IdIntermediario}}","detalles":[{"idServicio":"{{_referencias.IdServicio}}","montoReclamado":10}]}
             """;
@@ -177,7 +177,7 @@ public sealed class AutorizacionesApiPruebas(ContenedorSqlFixture fixture) : IAs
     [Fact]
     public async Task Crear_con_text_plain_devuelve_415_con_formato_base()
     {
-        using var cliente = _fabrica.CrearCliente();
+        using var cliente = await _fabrica.CrearClienteComoAsync("admin");
         using var solicitud = new HttpRequestMessage(HttpMethod.Post, RUTA)
         {
             Content = new StringContent("hola", Encoding.UTF8, "text/plain")
@@ -196,7 +196,7 @@ public sealed class AutorizacionesApiPruebas(ContenedorSqlFixture fixture) : IAs
     [Fact]
     public async Task Validacion_de_FluentValidation_devuelve_claves_camelCase()
     {
-        using var cliente = _fabrica.CrearCliente();
+        using var cliente = await _fabrica.CrearClienteComoAsync("admin");
 
         using var respuesta = await PublicarAsync(cliente, Guid.NewGuid(), CuerpoCrear(-5m));
 
@@ -209,7 +209,7 @@ public sealed class AutorizacionesApiPruebas(ContenedorSqlFixture fixture) : IAs
     [Fact]
     public async Task Obtener_inexistente_devuelve_404()
     {
-        using var cliente = _fabrica.CrearCliente();
+        using var cliente = await _fabrica.CrearClienteComoAsync("admin");
 
         using var respuesta = await cliente.GetAsync($"{RUTA}/{Guid.NewGuid()}");
 
@@ -222,7 +222,7 @@ public sealed class AutorizacionesApiPruebas(ContenedorSqlFixture fixture) : IAs
     [Fact]
     public async Task Actualizar_sin_If_Match_devuelve_400()
     {
-        using var cliente = _fabrica.CrearCliente();
+        using var cliente = await _fabrica.CrearClienteComoAsync("admin");
         var (id, _) = await CrearAsync(cliente);
 
         using var respuesta = await ActualizarAsync(cliente, id, null, 400m);
@@ -234,7 +234,7 @@ public sealed class AutorizacionesApiPruebas(ContenedorSqlFixture fixture) : IAs
     [Fact]
     public async Task Actualizar_con_If_Match_sin_comillas_devuelve_400()
     {
-        using var cliente = _fabrica.CrearCliente();
+        using var cliente = await _fabrica.CrearClienteComoAsync("admin");
         var (id, version) = await CrearAsync(cliente);
 
         using var respuesta = await ActualizarAsync(cliente, id, version, 400m);
@@ -246,7 +246,7 @@ public sealed class AutorizacionesApiPruebas(ContenedorSqlFixture fixture) : IAs
     [Fact]
     public async Task Actualizar_con_ETag_viejo_devuelve_409()
     {
-        using var cliente = _fabrica.CrearCliente();
+        using var cliente = await _fabrica.CrearClienteComoAsync("admin");
         var (id, version) = await CrearAsync(cliente);
 
         using var primera = await ActualizarAsync(cliente, id, $"\"{version}\"", 400m);
@@ -263,7 +263,7 @@ public sealed class AutorizacionesApiPruebas(ContenedorSqlFixture fixture) : IAs
     [Fact]
     public async Task Inactivar_y_luego_actualizar_devuelve_409()
     {
-        using var cliente = _fabrica.CrearCliente();
+        using var cliente = await _fabrica.CrearClienteComoAsync("admin");
         var (id, version) = await CrearAsync(cliente);
         using var solicitudInactivar = new HttpRequestMessage(HttpMethod.Post, $"{RUTA}/{id}/inactivacion")
         {
@@ -286,7 +286,7 @@ public sealed class AutorizacionesApiPruebas(ContenedorSqlFixture fixture) : IAs
     [Fact]
     public async Task Listar_con_cursor_basura_devuelve_400()
     {
-        using var cliente = _fabrica.CrearCliente();
+        using var cliente = await _fabrica.CrearClienteComoAsync("admin");
 
         using var respuesta = await cliente.GetAsync($"{RUTA}?cursor=basura!!&tamanioPagina=10");
 
@@ -297,7 +297,7 @@ public sealed class AutorizacionesApiPruebas(ContenedorSqlFixture fixture) : IAs
     [Fact]
     public async Task Listar_devuelve_pagina_con_cursor()
     {
-        using var cliente = _fabrica.CrearCliente();
+        using var cliente = await _fabrica.CrearClienteComoAsync("admin");
 
         using var respuesta = await cliente.GetAsync($"{RUTA}?tamanioPagina=5");
 
@@ -311,8 +311,8 @@ public sealed class AutorizacionesApiPruebas(ContenedorSqlFixture fixture) : IAs
     [Fact]
     public async Task Toda_respuesta_trae_TraceId()
     {
-        using var cliente = _fabrica.CrearCliente();
-        using var anonimo = _fabrica.CrearCliente(null);
+        using var cliente = await _fabrica.CrearClienteComoAsync("admin");
+        using var anonimo = _fabrica.CrearClienteAnonimo();
 
         using var exito = await cliente.GetAsync($"{RUTA}?tamanioPagina=1");
         using var noEncontrado = await cliente.GetAsync($"{RUTA}/{Guid.NewGuid()}");
@@ -427,7 +427,7 @@ public sealed class AutorizacionesApiPruebas(ContenedorSqlFixture fixture) : IAs
         return (int)(await comando.ExecuteScalarAsync())!;
     }
 
-    private static async Task<Referencias> LeerReferenciasAsync(string cadena)
+    internal static async Task<Referencias> LeerReferenciasAsync(string cadena)
     {
         await using var conexion = new SqlConnection(cadena);
         await conexion.OpenAsync();
@@ -449,5 +449,5 @@ public sealed class AutorizacionesApiPruebas(ContenedorSqlFixture fixture) : IAs
         return new Referencias(idAfiliado, servicios[0].IdPrestador, idIntermediario, servicios[0].IdServicio, servicios[1].IdServicio);
     }
 
-    private sealed record Referencias(Guid IdAfiliado, Guid IdPrestador, Guid IdIntermediario, Guid IdServicio, Guid IdServicioAlterno);
+    internal sealed record Referencias(Guid IdAfiliado, Guid IdPrestador, Guid IdIntermediario, Guid IdServicio, Guid IdServicioAlterno);
 }

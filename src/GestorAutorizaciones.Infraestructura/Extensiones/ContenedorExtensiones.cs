@@ -19,7 +19,6 @@ public static class ContenedorExtensiones
             .AgregarServicios<TServicioAutenticacion>()
             .AgregarValidaciones();
         servicios.AgregarSeguridad(configuracion);
-        servicios.AddAuthorization();
         servicios.AddOpenApi(opciones =>
         {
             opciones.AddDocumentTransformer<TransformadorDocumentoBearer>();

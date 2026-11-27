@@ -10,6 +10,7 @@ using GestorAutorizaciones.Infraestructura.Persistencia.Contextos;
 using GestorAutorizaciones.Infraestructura.Persistencia.Servicios.Seguridad;
 using GestorAutorizaciones.Infraestructura.Seguridad;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -56,6 +57,10 @@ public static class RegistroSeguridad
         servicios.AgregarProxiesConfiables(configuracion);
         servicios.AddScoped<IServicioTokens, ServicioTokens>();
         servicios.AddScoped<IServicioInicioSesion, ServicioInicioSesion>();
+        servicios.AddScoped<IServicioPermisos, ServicioPermisos>();
+        servicios.AddAuthorization();
+        servicios.AddSingleton<IAuthorizationPolicyProvider, ProveedorPoliticasPermisos>();
+        servicios.AddScoped<IAuthorizationHandler, ManejadorPermisos>();
 
         servicios.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
         servicios.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)

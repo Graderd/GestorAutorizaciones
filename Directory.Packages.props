@@ -16,6 +16,10 @@
     <PackageVersion Include="Microsoft.Extensions.Identity.Stores" Version="10.0.15" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Console" Version="10.0.0" />
     <PackageVersion Include="Testcontainers.MsSql" Version="4.17.0" />
+    <PackageVersion Include="Testcontainers.MongoDb" Version="4.17.0" />
+    <PackageVersion Include="MongoDB.Driver" Version="3.14.1" />
+    <PackageVersion Include="MongoDB.Bson" Version="3.14.1" />
+    <PackageVersion Include="Polly.Extensions" Version="8.9.1" />
     <PackageVersion Include="MediatR" Version="12.5.0" />
     <PackageVersion Include="FluentValidation" Version="12.1.1" />
     <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.1.1" />

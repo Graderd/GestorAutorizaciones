@@ -1,4 +1,6 @@
 using GestorAutorizaciones.Aplicacion.Interfaces.Servicios.Compartido;
+using GestorAutorizaciones.Infraestructura.Persistencia.Servicios.Compartido;
+using GestorAutorizaciones.Dominio.Entidades.Auditoria;
 using GestorAutorizaciones.Dominio.Entidades.ARS;
 using GestorAutorizaciones.Dominio.Entidades.Comun;
 using GestorAutorizaciones.Dominio.Entidades.Localidades;
@@ -7,6 +9,7 @@ using GestorAutorizaciones.Dominio.Entidades.Seguridad;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace GestorAutorizaciones.Infraestructura.Persistencia.Contextos;
@@ -14,7 +17,8 @@ namespace GestorAutorizaciones.Infraestructura.Persistencia.Contextos;
 public class ContextoAplicacion(
     DbContextOptions<ContextoAplicacion> opciones,
     IServicioAutenticacion servicioAutenticacion,
-    TimeProvider proveedorTiempo) : IdentityDbContext<Usuario, Rol, Guid>(opciones)
+    TimeProvider proveedorTiempo,
+    IColaAuditoria? colaAuditoria = null) : IdentityDbContext<Usuario, Rol, Guid>(opciones)
 {
     public DbSet<Persona> Personas => Set<Persona>();
     public DbSet<Empresa> Empresas => Set<Empresa>();
@@ -56,9 +60,36 @@ public class ContextoAplicacion(
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
-    public Task<int> SaveChangesAsync(CancellationToken cancelacion, bool guardarLogsAuditorias = true)
+    public async Task<int> SaveChangesAsync(CancellationToken cancelacion, bool guardarLogsAuditorias = true)
     {
-        return SaveChangesAsync(true, cancelacion);
+        if (!guardarLogsAuditorias || colaAuditoria is null)
+        {
+            return await SaveChangesAsync(true, cancelacion);
+        }
+
+        ChangeTracker.DetectChanges();
+        AplicarAuditoria();
+        var entradas = ChangeTracker.Entries()
+            .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
+            .ToList();
+        var registros = ConstructorRegistrosAuditoria.Construir(
+            entradas,
+            servicioAutenticacion.IdUsuario,
+            proveedorTiempo.GetUtcNow().UtcDateTime);
+
+        var filas = await SaveChangesAsync(true, cancelacion);
+
+        EncolarRegistros(entradas, registros);
+        return filas;
+    }
+
+    private void EncolarRegistros(List<EntityEntry> entradas, List<RegistroAuditoria> registros)
+    {
+        ConstructorRegistrosAuditoria.ActualizarPrimaryKeys(entradas, registros);
+        foreach (var registro in registros)
+        {
+            colaAuditoria!.Encolar(registro);
+        }
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)

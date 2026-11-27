@@ -34,7 +34,8 @@ public class ContenedorSqlFixture : IAsyncLifetime
 
     public async Task<ContextoAplicacion> CrearContextoMigradoAsync(
         IServicioAutenticacion? servicioAutenticacion = null,
-        TimeProvider? proveedorTiempo = null)
+        TimeProvider? proveedorTiempo = null,
+        IColaAuditoria? colaAuditoria = null)
     {
         var opciones = new DbContextOptionsBuilder<ContextoAplicacion>()
             .UseSqlServer(CrearCadenaConexionBaseNueva())
@@ -42,7 +43,8 @@ public class ContenedorSqlFixture : IAsyncLifetime
         var contexto = new ContextoAplicacion(
             opciones,
             servicioAutenticacion ?? new ServicioAutenticacionSistema(),
-            proveedorTiempo ?? TimeProvider.System);
+            proveedorTiempo ?? TimeProvider.System,
+            colaAuditoria);
         await contexto.Database.MigrateAsync();
         return contexto;
     }

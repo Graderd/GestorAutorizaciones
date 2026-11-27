@@ -7,6 +7,7 @@ using System.Text;
 using System.Text.Json;
 using GestorAutorizaciones.Infraestructura.Seguridad;
 using GestorAutorizaciones.Aplicacion.Interfaces.Servicios.Compartido;
+using GestorAutorizaciones.Dominio.Entidades.Auditoria;
 using GestorAutorizaciones.Seeders;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -20,7 +21,7 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace GestorAutorizaciones.Pruebas.Integracion.Infraestructura;
 
-public sealed class FabricaApiPruebas(string cadenaConexion) : WebApplicationFactory<API::Program>
+public sealed class FabricaApiPruebas(string cadenaConexion, string? cadenaMongo = null) : WebApplicationFactory<API::Program>
 {
     private const string CONTRASENIA_DEMO = "Demo#2026";
     private const decimal ESCALA = 0.001m;
@@ -33,9 +34,11 @@ public sealed class FabricaApiPruebas(string cadenaConexion) : WebApplicationFac
 
     public PublicadorEventosCaptura Publicador { get; } = new();
 
+    public ColaAuditoriaCaptura ColaAuditoria { get; } = new();
+
     public const string CLAVE_JWT_PRUEBAS = "clave-jwt-solo-para-pruebas-0123456789-abcdef";
 
-    public static async Task<FabricaApiPruebas> CrearAsync(ContenedorSqlFixture fixture)
+    public static async Task<FabricaApiPruebas> CrearAsync(ContenedorSqlFixture fixture, string? cadenaMongo = null)
     {
         await _candado.WaitAsync();
         try
@@ -48,7 +51,7 @@ public sealed class FabricaApiPruebas(string cadenaConexion) : WebApplicationFac
                 _cadenaSembrada = cadena;
             }
 
-            return new FabricaApiPruebas(_cadenaSembrada);
+            return new FabricaApiPruebas(_cadenaSembrada, cadenaMongo);
         }
         finally
         {
@@ -108,11 +111,39 @@ public sealed class FabricaApiPruebas(string cadenaConexion) : WebApplicationFac
         builder.UseEnvironment("Pruebas");
         builder.UseSetting("ConnectionStrings:BaseDatos", cadenaConexion);
         builder.UseSetting("Jwt:Clave", CLAVE_JWT_PRUEBAS);
+        if (cadenaMongo is not null)
+        {
+            builder.UseSetting("Mongo:CadenaConexion", cadenaMongo);
+        }
         builder.ConfigureTestServices(servicios =>
         {
             servicios.RemoveAll<IPublicadorEventos>();
             servicios.AddSingleton<IPublicadorEventos>(Publicador);
+            if (cadenaMongo is null)
+            {
+                servicios.RemoveAll<IColaAuditoria>();
+                servicios.AddSingleton<IColaAuditoria>(ColaAuditoria);
+            }
         });
+    }
+}
+
+public sealed class ColaAuditoriaCaptura : IColaAuditoria
+{
+    public ConcurrentQueue<RegistroAuditoria> Registros { get; } = new();
+
+    public ConcurrentQueue<RegistroTraficoHttp> Trafico { get; } = new();
+
+    public bool Encolar(RegistroAuditoria registro)
+    {
+        Registros.Enqueue(registro);
+        return true;
+    }
+
+    public bool Encolar(RegistroTraficoHttp registro)
+    {
+        Trafico.Enqueue(registro);
+        return true;
     }
 }
 

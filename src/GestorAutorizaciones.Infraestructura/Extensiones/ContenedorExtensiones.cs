@@ -15,6 +15,7 @@ public static class ContenedorExtensiones
     {
         servicios
             .AgregarPersistencia(configuracion)
+            .AgregarAuditoriaMongo(configuracion)
             .AgregarRepositorios()
             .AgregarServicios<TServicioAutenticacion>()
             .AgregarValidaciones();

@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Identity.Stores" />
+    <PackageReference Include="MongoDB.Bson" />
   </ItemGroup>
 
 </Project>

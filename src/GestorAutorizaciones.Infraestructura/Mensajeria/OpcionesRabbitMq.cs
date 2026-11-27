@@ -1,8 +1,9 @@
 namespace GestorAutorizaciones.Infraestructura.Mensajeria;
 
-public class OpcionesRabbitMq
+public sealed class OpcionesRabbitMq
 {
     public const string SECCION = "RabbitMq";
+    public const string ENTORNO_PRUEBAS = "Pruebas";
 
     public string Host { get; set; } = string.Empty;
     public string VirtualHost { get; set; } = "/";

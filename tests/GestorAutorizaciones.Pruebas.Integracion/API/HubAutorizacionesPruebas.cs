@@ -2,8 +2,10 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using GestorAutorizaciones.Pruebas.Integracion.Infraestructura;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR.Client;
+using Microsoft.Extensions.Options;
 using Shouldly;
 
 namespace GestorAutorizaciones.Pruebas.Integracion.API;
@@ -98,6 +100,31 @@ public sealed class HubAutorizacionesPruebas(ContenedorSqlFixture fixture) : IAs
 
         evento.GetProperty("montoReclamadoTotal").GetDecimal().ShouldBe(88.80m);
         evento.GetProperty("usuario").GetString().ShouldBe("admin");
+    }
+
+    [Fact]
+    public async Task Sin_RabbitMq_Host_fuera_de_desarrollo_no_arranca()
+    {
+        await using var produccion = _fabrica.WithWebHostBuilder(constructor => constructor
+            .UseEnvironment("Production")
+            .UseSetting("RabbitMq:Host", string.Empty));
+
+        var excepcion = Should.Throw<OptionsValidationException>(() => produccion.CreateClient());
+
+        excepcion.Message.ShouldContain("RabbitMq:Host");
+    }
+
+    [Fact]
+    public async Task Sin_RabbitMq_Host_en_Development_arranca()
+    {
+        await using var desarrollo = _fabrica.WithWebHostBuilder(constructor => constructor
+            .UseEnvironment("Development")
+            .UseSetting("RabbitMq:Host", string.Empty));
+        using var cliente = desarrollo.CreateClient();
+
+        using var respuesta = await cliente.GetAsync(RUTA_AUTORIZACIONES);
+
+        respuesta.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
     private HubConnection CrearConexion(string? token)

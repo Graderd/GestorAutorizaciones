@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using GestorAutorizaciones.Aplicacion.Eventos.ARS;
+using GestorAutorizaciones.Aplicacion.Interfaces.Servicios.Compartido;
 using GestorAutorizaciones.Aplicacion.Interfaces.UnidadDeTrabajo;
 using GestorAutorizaciones.Dominio.Entidades.ARS;
 using GestorAutorizaciones.Dominio.Excepciones;
@@ -69,7 +70,7 @@ public sealed class OutboxPruebas(ContenedorSqlFixture fixture)
         var marca = Guid.NewGuid();
         await using var alcance = fabrica.Services.CreateAsyncScope();
         var contexto = alcance.ServiceProvider.GetRequiredService<ContextoAplicacion>();
-        var publicador = alcance.ServiceProvider.GetRequiredService<GestorAutorizaciones.Aplicacion.Interfaces.Servicios.Compartido.IPublicadorEventos>();
+        var publicador = alcance.ServiceProvider.GetRequiredService<IPublicadorEventos>();
         var estrategia = contexto.Database.CreateExecutionStrategy();
 
         await estrategia.ExecuteAsync(async () =>

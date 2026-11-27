@@ -13,3 +13,5 @@ coverage*/
 appsettings.Local.json
 evidencias/coverage*/
 .superpowers/
+evidencias/coverage-bruto/
+.sonarqube/

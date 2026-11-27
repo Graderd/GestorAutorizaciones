@@ -1,0 +1,15 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+
+The following sources were used:
+   https://api.nuget.org/v3/index.json
+   C:\Program Files (x86)\Microsoft SDKs\NuGetPackages\
+
+The given project `GestorAutorizaciones.API` has no vulnerable packages given the current sources.
+The given project `GestorAutorizaciones.Aplicacion` has no vulnerable packages given the current sources.
+The given project `GestorAutorizaciones.Dominio` has no vulnerable packages given the current sources.
+The given project `GestorAutorizaciones.Infraestructura` has no vulnerable packages given the current sources.
+The given project `GestorAutorizaciones.Seeders` has no vulnerable packages given the current sources.
+The given project `GestorAutorizaciones.Pruebas.Integracion` has no vulnerable packages given the current sources.
+The given project `GestorAutorizaciones.Pruebas.Unitarias` has no vulnerable packages given the current sources.
+Sin vulnerabilidades Critical/High

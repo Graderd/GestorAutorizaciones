@@ -6,12 +6,12 @@ namespace GestorAutorizaciones.Infraestructura.Persistencia.Contextos;
 
 public class FabricaContextoDisenio : IDesignTimeDbContextFactory<ContextoAplicacion>
 {
-    private const string CADENA_POR_DEFECTO =
-        "Server=localhost,1433;Database=GestorAutorizaciones;User Id=sa;Password=Contrasenia_Local_123;TrustServerCertificate=True";
+    private const string VARIABLE_CADENA = "ConnectionStrings__BaseDatos";
 
     public ContextoAplicacion CreateDbContext(string[] args)
     {
-        var cadena = Environment.GetEnvironmentVariable("ConnectionStrings__BaseDatos") ?? CADENA_POR_DEFECTO;
+        var cadena = Environment.GetEnvironmentVariable(VARIABLE_CADENA)
+            ?? throw new InvalidOperationException($"Defina la variable de entorno {VARIABLE_CADENA} para las herramientas de diseno.");
         var opciones = new DbContextOptionsBuilder<ContextoAplicacion>()
             .UseSqlServer(cadena)
             .Options;

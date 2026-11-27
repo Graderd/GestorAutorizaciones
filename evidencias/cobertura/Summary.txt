@@ -1,0 +1,154 @@
+Summary
+  Generated on: 11/27/2026 - 2:04:13 AM
+  Coverage date: 11/27/2026 - 1:55:33 AM - 11/27/2026 - 2:03:08 AM
+  Parser: MultiReport (8x Cobertura)
+  Assemblies: 5
+  Classes: 124
+  Files: 124
+  Line coverage: 92.5%
+  Covered lines: 1718
+  Uncovered lines: 138
+  Coverable lines: 1856
+  Total lines: 5468
+  Branch coverage: 78.4% (317 of 404)
+  Covered branches: 317
+  Total branches: 404
+  Method coverage: 84.5% (295 of 349)
+  Full method coverage: 79.3% (277 of 349)
+  Covered methods: 295
+  Fully covered methods: 277
+  Total methods: 349
+
+GestorAutorizaciones.API                                                                                   83%
+  GestorAutorizaciones.API.Controllers.AutenticacionController                                            100%
+  GestorAutorizaciones.API.Controllers.AutorizacionesController                                           100%
+  GestorAutorizaciones.API.Controllers.CatalogosController                                                100%
+  GestorAutorizaciones.API.Controllers.ControladorBase                                                    100%
+  GestorAutorizaciones.API.Modelos.ListarAutorizacionesSolicitud                                          100%
+  GestorAutorizaciones.API.Servicios.LectorEncabezados                                                    100%
+  GestorAutorizaciones.API.Servicios.ServicioAutenticacion                                               41.1%
+
+GestorAutorizaciones.Aplicacion                                                                          98.4%
+  GestorAutorizaciones.Aplicacion.Comportamientos.ComportamientoTransaccional<T1, T2>                     100%
+  GestorAutorizaciones.Aplicacion.CQRS.ARS.Autorizaciones.Comandos.CrearAutorizacionManejador             100%
+  GestorAutorizaciones.Aplicacion.CQRS.ARS.Catalogos.Consultas.ListarAfiliadosManejador                   100%
+  GestorAutorizaciones.Aplicacion.CQRS.ARS.Catalogos.Consultas.ListarContratantesManejador                100%
+  GestorAutorizaciones.Aplicacion.CQRS.ARS.Catalogos.Consultas.ListarIntermediariosManejador              100%
+  GestorAutorizaciones.Aplicacion.CQRS.ARS.Catalogos.Consultas.ListarPrestadoresManejador                 100%
+  GestorAutorizaciones.Aplicacion.CQRS.ARS.Catalogos.Consultas.ListarServiciosManejador                   100%
+  GestorAutorizaciones.Aplicacion.CQRS.ARS.Catalogos.Consultas.ListarTiposPrestadoresManejador            100%
+  GestorAutorizaciones.Aplicacion.CQRS.ARS.Catalogos.Consultas.ListarTiposServiciosManejador              100%
+  GestorAutorizaciones.Aplicacion.ExtensionesAplicacion                                                   100%
+  GestorAutorizaciones.Aplicacion.Interfaces.Repositorios.RepositorioFiltroBase<T>                        100%
+  GestorAutorizaciones.Aplicacion.Interfaces.Servicios.Seguridad.ResultadoInicioSesion                    100%
+  GestorAutorizaciones.Aplicacion.Utilidades.CodificadorCursor                                             80%
+  GestorAutorizaciones.Aplicacion.Utilidades.ConfiguracionMapeos                                          100%
+  GestorAutorizaciones.Aplicacion.Utilidades.GeneradorHashSolicitud                                       100%
+  GestorAutorizaciones.Aplicacion.Utilidades.GeneradorIdSecuencial                                       94.1%
+  GestorAutorizaciones.Aplicacion.Utilidades.ValidadorCedula                                              100%
+  GestorAutorizaciones.Aplicacion.Utilidades.ValidadorReferenciasAutorizacion                             100%
+  GestorAutorizaciones.Aplicacion.Utilidades.ValidadorRnc                                                 100%
+  GestorAutorizaciones.Aplicacion.Validadores.ARS.Autorizaciones.ActualizarAutorizacionValidador          100%
+  GestorAutorizaciones.Aplicacion.Validadores.ARS.Autorizaciones.CrearAutorizacionValidador               100%
+  GestorAutorizaciones.Aplicacion.Validadores.ARS.Autorizaciones.DetalleSolicitudValidador                100%
+  GestorAutorizaciones.Aplicacion.Validadores.ARS.Autorizaciones.DetallesSolicitudValidador               100%
+  GestorAutorizaciones.Aplicacion.Validadores.ARS.Autorizaciones.InactivarAutorizacionValidador           100%
+  GestorAutorizaciones.Aplicacion.Validadores.ARS.Autorizaciones.ListarAutorizacionesValidador            100%
+  GestorAutorizaciones.Aplicacion.Validadores.ARS.Catalogos.FiltroCatalogoValidador<T>                    100%
+  GestorAutorizaciones.Aplicacion.Validadores.Seguridad.IniciarSesionValidador                            100%
+
+GestorAutorizaciones.Dominio                                                                             96.2%
+  GestorAutorizaciones.Dominio.Constantes.LimitesNegocio                                                    0%
+  GestorAutorizaciones.Dominio.Entidades.ARS.Autorizacion                                                 100%
+  GestorAutorizaciones.Dominio.Entidades.ARS.ReglaDistribucion                                            100%
+  GestorAutorizaciones.Dominio.Entidades.Comun.EntidadBase<T>                                             100%
+  GestorAutorizaciones.Dominio.Excepciones.ExcepcionConflicto                                             100%
+  GestorAutorizaciones.Dominio.Excepciones.ExcepcionNoAutorizado                                          100%
+  GestorAutorizaciones.Dominio.Excepciones.ExcepcionNoEncontrado                                          100%
+  GestorAutorizaciones.Dominio.Excepciones.ExcepcionSistema                                               100%
+  GestorAutorizaciones.Dominio.Excepciones.ExcepcionValidacion                                            100%
+
+GestorAutorizaciones.Infraestructura                                                                     93.3%
+  GestorAutorizaciones.Infraestructura.Cache.CacheDistribuidaTolerante                                   84.2%
+  GestorAutorizaciones.Infraestructura.Configuraciones.ARS.AfiliadoConfiguracion                          100%
+  GestorAutorizaciones.Infraestructura.Configuraciones.ARS.AutorizacionConfiguracion                      100%
+  GestorAutorizaciones.Infraestructura.Configuraciones.ARS.AutorizacionDetalleConfiguracion               100%
+  GestorAutorizaciones.Infraestructura.Configuraciones.ARS.ContratanteConfiguracion                       100%
+  GestorAutorizaciones.Infraestructura.Configuraciones.ARS.IntermediarioConfiguracion                     100%
+  GestorAutorizaciones.Infraestructura.Configuraciones.ARS.PrestadorConfiguracion                         100%
+  GestorAutorizaciones.Infraestructura.Configuraciones.ARS.ReglaDistribucionConfiguracion                 100%
+  GestorAutorizaciones.Infraestructura.Configuraciones.ARS.ServicioConfiguracion                          100%
+  GestorAutorizaciones.Infraestructura.Configuraciones.ARS.TipoAfiliadoConfiguracion                      100%
+  GestorAutorizaciones.Infraestructura.Configuraciones.ARS.TipoPrestadorConfiguracion                     100%
+  GestorAutorizaciones.Infraestructura.Configuraciones.ARS.TipoPrestadorTipoServicioConfiguracion         100%
+  GestorAutorizaciones.Infraestructura.Configuraciones.ARS.TipoServicioConfiguracion                      100%
+  GestorAutorizaciones.Infraestructura.Configuraciones.Comun.ConfiguracionCatalogo<T>                     100%
+  GestorAutorizaciones.Infraestructura.Configuraciones.Comun.ConfiguracionEntidadBase<T>                  100%
+  GestorAutorizaciones.Infraestructura.Configuraciones.Localidades.BarrioConfiguracion                    100%
+  GestorAutorizaciones.Infraestructura.Configuraciones.Localidades.DistritoConfiguracion                  100%
+  GestorAutorizaciones.Infraestructura.Configuraciones.Localidades.MunicipioConfiguracion                 100%
+  GestorAutorizaciones.Infraestructura.Configuraciones.Localidades.PaisConfiguracion                      100%
+  GestorAutorizaciones.Infraestructura.Configuraciones.Localidades.ProvinciaConfiguracion                 100%
+  GestorAutorizaciones.Infraestructura.Configuraciones.Localidades.RegionConfiguracion                    100%
+  GestorAutorizaciones.Infraestructura.Configuraciones.Localidades.SeccionConfiguracion                   100%
+  GestorAutorizaciones.Infraestructura.Configuraciones.Localidades.SubBarrioConfiguracion                 100%
+  GestorAutorizaciones.Infraestructura.Configuraciones.Relaciones.ContactoConfiguracion                   100%
+  GestorAutorizaciones.Infraestructura.Configuraciones.Relaciones.DireccionConfiguracion                  100%
+  GestorAutorizaciones.Infraestructura.Configuraciones.Relaciones.EmpresaConfiguracion                    100%
+  GestorAutorizaciones.Infraestructura.Configuraciones.Relaciones.PersonaConfiguracion                    100%
+  GestorAutorizaciones.Infraestructura.Configuraciones.Relaciones.TelefonoConfiguracion                   100%
+  GestorAutorizaciones.Infraestructura.Configuraciones.Relaciones.TipoDireccionConfiguracion              100%
+  GestorAutorizaciones.Infraestructura.Configuraciones.Relaciones.TipoTelefonoConfiguracion               100%
+  GestorAutorizaciones.Infraestructura.Configuraciones.Seguridad.EmpleadoConfiguracion                    100%
+  GestorAutorizaciones.Infraestructura.Configuraciones.Seguridad.EmpleadoUsuarioConfiguracion             100%
+  GestorAutorizaciones.Infraestructura.Configuraciones.Seguridad.FuncionConfiguracion                     100%
+  GestorAutorizaciones.Infraestructura.Configuraciones.Seguridad.HistorialSeederConfiguracion             100%
+  GestorAutorizaciones.Infraestructura.Configuraciones.Seguridad.OpcionConfiguracion                      100%
+  GestorAutorizaciones.Infraestructura.Configuraciones.Seguridad.PermisoConfiguracion                     100%
+  GestorAutorizaciones.Infraestructura.Extensiones.ContenedorExtensiones                                  100%
+  GestorAutorizaciones.Infraestructura.Extensiones.RegistroAuditoriaMongo                                 100%
+  GestorAutorizaciones.Infraestructura.Extensiones.RegistroMensajeria                                     100%
+  GestorAutorizaciones.Infraestructura.Extensiones.RegistroObservabilidad                                93.4%
+  GestorAutorizaciones.Infraestructura.Extensiones.RegistroPersistencia                                   100%
+  GestorAutorizaciones.Infraestructura.Extensiones.RegistroRepositorios                                   100%
+  GestorAutorizaciones.Infraestructura.Extensiones.RegistroSeguridad                                      100%
+  GestorAutorizaciones.Infraestructura.Extensiones.RegistroServicios                                      100%
+  GestorAutorizaciones.Infraestructura.Extensiones.RegistroValidaciones                                   100%
+  GestorAutorizaciones.Infraestructura.Extensiones.TransformadorDocumentoBearer                           100%
+  GestorAutorizaciones.Infraestructura.Extensiones.TransformadorOperacionEncabezados                      100%
+  GestorAutorizaciones.Infraestructura.Filtros.EncabezadoRequeridoAttribute                               100%
+  GestorAutorizaciones.Infraestructura.Interceptores.CapturaCuerpoRespuesta                              66.6%
+  GestorAutorizaciones.Infraestructura.Interceptores.ConstructorRespuestasError                           100%
+  GestorAutorizaciones.Infraestructura.Interceptores.InterceptorExcepciones                                90%
+  GestorAutorizaciones.Infraestructura.Interceptores.InterceptorTraficoHttp                              90.9%
+  GestorAutorizaciones.Infraestructura.Interceptores.ManejadorPermisos                                    100%
+  GestorAutorizaciones.Infraestructura.Interceptores.NormalizadorClavesErrores                            100%
+  GestorAutorizaciones.Infraestructura.Interceptores.ProveedorPoliticasPermisos                            90%
+  GestorAutorizaciones.Infraestructura.Mensajeria.Consumidores.NotificadorAutorizacionesSignalR           100%
+  GestorAutorizaciones.Infraestructura.Persistencia.Contextos.ContextoAplicacion                         84.3%
+  GestorAutorizaciones.Infraestructura.Persistencia.Contextos.ContextoMongo                              93.7%
+  GestorAutorizaciones.Infraestructura.Persistencia.Contextos.FabricaContextoDisenio                        0%
+  GestorAutorizaciones.Infraestructura.Persistencia.Repositorios.ARS.RepositorioAutorizaciones            100%
+  GestorAutorizaciones.Infraestructura.Persistencia.Repositorios.RepositorioBase<T>                      86.2%
+  GestorAutorizaciones.Infraestructura.Persistencia.Servicios.ARS.CalculadoraDistribucionMontos           100%
+  GestorAutorizaciones.Infraestructura.Persistencia.Servicios.ARS.ConsultasCatalogos                     76.7%
+  GestorAutorizaciones.Infraestructura.Persistencia.Servicios.Compartido.ColaAuditoria                    100%
+  GestorAutorizaciones.Infraestructura.Persistencia.Servicios.Compartido.ConstructorRegistrosAuditoria   97.9%
+  GestorAutorizaciones.Infraestructura.Persistencia.Servicios.Compartido.EscritorAuditoriaMongo           100%
+  GestorAutorizaciones.Infraestructura.Persistencia.Servicios.Compartido.PublicadorEventos                100%
+  GestorAutorizaciones.Infraestructura.Persistencia.Servicios.Compartido.ServicioAutenticacionSistema    33.3%
+  GestorAutorizaciones.Infraestructura.Persistencia.Servicios.Compartido.ServicioCifrado                 96.2%
+  GestorAutorizaciones.Infraestructura.Persistencia.Servicios.Seguridad.ServicioInicioSesion              100%
+  GestorAutorizaciones.Infraestructura.Persistencia.Servicios.Seguridad.ServicioPermisos                  100%
+  GestorAutorizaciones.Infraestructura.Persistencia.Servicios.Seguridad.ServicioTokens                    100%
+  GestorAutorizaciones.Infraestructura.Persistencia.UnidadDeTrabajo.UnidadDeTrabajo                        25%
+  GestorAutorizaciones.Infraestructura.Salud.ConexionRabbitSalud                                           90%
+  GestorAutorizaciones.Infraestructura.Salud.EscritorRespuestaSalud                                       100%
+  GestorAutorizaciones.Infraestructura.Salud.VerificacionNoConfigurada                                    100%
+  GestorAutorizaciones.Infraestructura.Seguridad.OpcionesCifrado                                          100%
+
+GestorAutorizaciones.Seeders                                                                             61.6%
+  GestorAutorizaciones.Seeders.ConversorMedicamentosCsv                                                   100%
+  GestorAutorizaciones.Seeders.EjecutorSeeders                                                           83.3%
+  GestorAutorizaciones.Seeders.GeneradorHashContrasenia                                                   100%
+  GestorAutorizaciones.Seeders.OpcionesSeeders                                                              0%

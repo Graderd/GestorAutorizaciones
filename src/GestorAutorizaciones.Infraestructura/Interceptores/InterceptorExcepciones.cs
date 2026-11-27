@@ -32,7 +32,8 @@ public sealed partial class InterceptorExcepciones(RequestDelegate siguiente, IL
             contexto.Response.Clear();
             contexto.Response.StatusCode = error.Codigo;
             await contexto.Response.WriteAsJsonAsync(
-                ConstructorRespuestasError.Crear(contexto, error.Codigo, error.Mensaje, error.Errores));
+                ConstructorRespuestasError.Crear(contexto, error.Codigo, error.Mensaje, error.Errores),
+                CancellationToken.None);
         }
     }
 

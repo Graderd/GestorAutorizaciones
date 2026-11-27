@@ -10,6 +10,7 @@ public sealed class OpcionesSeeders
     public string[] Argumentos { get; private init; } = [];
     public decimal Escala { get; private init; } = ESCALA_POR_DEFECTO;
     public string CadenaConexion { get; private init; } = string.Empty;
+    public bool RecuperacionSimple { get; private init; }
     public string CarpetaSeeders { get; private init; } = Path.Combine(AppContext.BaseDirectory, "Seeders");
 
     public static OpcionesSeeders? Interpretar(string[] args)
@@ -53,7 +54,8 @@ public sealed class OpcionesSeeders
             Argumentos = [.. posicionales],
             Escala = escala,
             CadenaConexion = Environment.GetEnvironmentVariable("ConnectionStrings__BaseDatos") ?? string.Empty,
-            CarpetaSeeders = carpeta
+            CarpetaSeeders = carpeta,
+            RecuperacionSimple = string.Equals(Environment.GetEnvironmentVariable("SEEDERS_RECUPERACION_SIMPLE"), "true", StringComparison.OrdinalIgnoreCase)
         };
     }
 

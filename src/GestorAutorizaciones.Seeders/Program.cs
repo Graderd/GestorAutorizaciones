@@ -26,7 +26,7 @@ switch (opciones.Comando)
 
         try
         {
-            await new EjecutorSeeders(opciones.CadenaConexion, opciones.CarpetaSeeders, opciones.Escala, logger).EjecutarAsync();
+            await new EjecutorSeeders(opciones.CadenaConexion, opciones.CarpetaSeeders, opciones.Escala, logger, opciones.RecuperacionSimple).EjecutarAsync();
             return CODIGO_EXITO;
         }
         catch (Exception excepcion)

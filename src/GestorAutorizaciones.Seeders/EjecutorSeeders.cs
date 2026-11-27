@@ -13,7 +13,8 @@ public sealed partial class EjecutorSeeders(
     string cadenaConexion,
     string carpetaSeeders,
     decimal escala,
-    ILogger logger)
+    ILogger logger,
+    bool recuperacionSimple = false)
 {
     private const string MARCADOR_ESCALA = "@@ESCALA@@";
     private const string USUARIO_SISTEMA = "Sistema";
@@ -21,6 +22,10 @@ public sealed partial class EjecutorSeeders(
     public async Task EjecutarAsync(CancellationToken cancelacion = default)
     {
         await MigrarAsync(cancelacion);
+        if (recuperacionSimple)
+        {
+            await EstablecerRecuperacionSimpleAsync(cancelacion);
+        }
 
         var archivos = ListarArchivos();
         await using var conexion = new SqlConnection(cadenaConexion);
@@ -46,6 +51,15 @@ public sealed partial class EjecutorSeeders(
             .Options;
         await using var contexto = new ContextoAplicacion(opciones, new ServicioAutenticacionSistema(), TimeProvider.System);
         await contexto.Database.MigrateAsync(cancelacion);
+    }
+
+    [SuppressMessage("Security", "CA2100:Review SQL queries for security vulnerabilities", Justification = "Sentencia constante sin entrada externa")]
+    private async Task EstablecerRecuperacionSimpleAsync(CancellationToken cancelacion)
+    {
+        await using var conexion = new SqlConnection(cadenaConexion);
+        await conexion.OpenAsync(cancelacion);
+        await using var comando = new SqlCommand("ALTER DATABASE CURRENT SET RECOVERY SIMPLE", conexion) { CommandTimeout = 0 };
+        await comando.ExecuteNonQueryAsync(cancelacion);
     }
 
     private List<(string Nombre, string Ruta)> ListarArchivos()

@@ -5,13 +5,9 @@ raiz="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$raiz"
 url="${SONAR_URL:-http://localhost:9000}"
 clave="${SONAR_PROJECT_KEY:-gestor-autorizaciones}"
-contenedor="gestor-sonarqube"
 
 if ! curl -fs "$url/api/system/status" | grep -q '"status":"UP"'; then
-  if ! docker ps --format '{{.Names}}' | grep -qx "$contenedor"; then
-    docker rm -f "$contenedor" >/dev/null 2>&1 || true
-    docker run -d --name "$contenedor" -p 9000:9000 sonarqube:community
-  fi
+  docker compose --profile calidad up -d sonarqube
   for _ in $(seq 1 90); do
     curl -fs "$url/api/system/status" | grep -q '"status":"UP"' && break
     sleep 5

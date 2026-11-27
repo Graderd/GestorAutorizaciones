@@ -11,6 +11,8 @@ namespace GestorAutorizaciones.Infraestructura.Extensiones;
 
 public static class ContenedorExtensiones
 {
+    public const string CLAVE_DOCUMENTACION = "Documentacion:Habilitada";
+
     public static IServiceCollection AgregarInfraestructura<TServicioAutenticacion>(this IServiceCollection servicios, IConfiguration configuracion)
         where TServicioAutenticacion : class, IServicioAutenticacion
     {
@@ -39,7 +41,7 @@ public static class ContenedorExtensiones
         aplicacion.UseMiddleware<InterceptorTraficoHttp>();
         aplicacion.UseMiddleware<InterceptorExcepciones>();
         aplicacion.UseStatusCodePages(contexto => ConstructorRespuestasError.EscribirPorCodigoAsync(contexto.HttpContext));
-        if (aplicacion.Environment.IsDevelopment())
+        if (aplicacion.Environment.IsDevelopment() || aplicacion.Configuration.GetValue<bool>(CLAVE_DOCUMENTACION))
         {
             aplicacion.MapOpenApi();
             aplicacion.MapScalarApiReference();

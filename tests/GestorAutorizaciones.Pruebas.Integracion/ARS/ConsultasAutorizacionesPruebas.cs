@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using GestorAutorizaciones.Aplicacion.DTOS.ARS.Autorizaciones;
 using GestorAutorizaciones.Aplicacion.Utilidades;
+using GestorAutorizaciones.Dominio.Excepciones;
 using GestorAutorizaciones.Infraestructura.Persistencia.Contextos;
 using GestorAutorizaciones.Infraestructura.Persistencia.Servicios.ARS;
 using GestorAutorizaciones.Infraestructura.Persistencia.Servicios.Compartido;
@@ -43,9 +44,8 @@ public sealed class ConsultasAutorizacionesPruebas(ContenedorSqlFixture fixture)
         pagina.TamanioPagina.ShouldBe(25);
         pagina.TieneMas.ShouldBeTrue();
         pagina.CursorSiguiente.ShouldNotBeNull();
-        pagina.Elementos.Zip(pagina.Elementos.Skip(1)).ShouldAllBe(par =>
-            par.First.FechaAutorizacion > par.Second.FechaAutorizacion
-            || (par.First.FechaAutorizacion == par.Second.FechaAutorizacion && par.First.Id.CompareTo(par.Second.Id) > 0));
+        var idsEsperados = await ListarIdsAsync("SELECT TOP 25 Id FROM ARS.Autorizaciones ORDER BY FechaAutorizacion DESC, Id DESC");
+        pagina.Elementos.Select(e => e.Id).ToList().ShouldBe(idsEsperados);
         pagina.Elementos.ShouldAllBe(e => e.NombreAfiliado.Length > 1 && e.NombrePrestador.Length > 0 && e.NumeroPrestador.Length > 0);
         var maxima = await EscalarAsync<DateTime>("SELECT MAX(FechaAutorizacion) FROM ARS.Autorizaciones");
         pagina.Elementos[0].FechaAutorizacion.ShouldBe(maxima);
@@ -196,6 +196,17 @@ public sealed class ConsultasAutorizacionesPruebas(ContenedorSqlFixture fixture)
         (await consultas.ObtenerPorIdAsync(Guid.NewGuid(), CancellationToken.None)).ShouldBeNull();
     }
 
+    [Fact]
+    public async Task Cursor_indecodificable_lanza_validacion()
+    {
+        var consultas = await CrearConsultasAsync();
+
+        var excepcion = await Should.ThrowAsync<ExcepcionValidacion>(() =>
+            consultas.ListarAsync(new FiltroAutorizacionesDto(Cursor: "%%%"), CancellationToken.None));
+
+        excepcion.Errores.ShouldContainKey("Cursor");
+    }
+
     private sealed record UltimaPagina(int Cantidad, string? CursorSiguiente);
 
     private async Task<ConsultasAutorizaciones> CrearConsultasAsync()
@@ -226,6 +237,22 @@ public sealed class ConsultasAutorizacionesPruebas(ContenedorSqlFixture fixture)
         {
             _candado.Release();
         }
+    }
+
+    [SuppressMessage("Security", "CA2100:Review SQL queries for security vulnerabilities", Justification = "Consultas literales de prueba")]
+    private async Task<List<Guid>> ListarIdsAsync(string consulta)
+    {
+        await using var conexion = new SqlConnection(await ObtenerBaseGenerada());
+        await conexion.OpenAsync();
+        await using var comando = new SqlCommand(consulta, conexion);
+        await using var lector = await comando.ExecuteReaderAsync();
+        var ids = new List<Guid>();
+        while (await lector.ReadAsync())
+        {
+            ids.Add(lector.GetGuid(0));
+        }
+
+        return ids;
     }
 
     [SuppressMessage("Security", "CA2100:Review SQL queries for security vulnerabilities", Justification = "Consultas de prueba armadas con valores leidos de la propia base de pruebas")]

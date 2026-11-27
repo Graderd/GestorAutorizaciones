@@ -6,6 +6,8 @@ using GestorAutorizaciones.Aplicacion.DTOS.ARS.Autorizaciones;
 using GestorAutorizaciones.Aplicacion.DTOS.Compartido.Wrappers;
 using GestorAutorizaciones.Aplicacion.Interfaces.Servicios.ARS;
 using GestorAutorizaciones.Aplicacion.Utilidades;
+using GestorAutorizaciones.Dominio.Constantes;
+using GestorAutorizaciones.Dominio.Excepciones;
 using GestorAutorizaciones.Infraestructura.Persistencia.Contextos;
 using MapsterMapper;
 using Microsoft.EntityFrameworkCore;
@@ -103,8 +105,13 @@ public class ConsultasAutorizaciones(ContextoAplicacion contexto, IMapper mapead
             parametros.Add("Activo", filtro.Activo, DbType.Boolean);
         }
 
-        if (!string.IsNullOrEmpty(filtro.Cursor) && CodificadorCursor.IntentarDecodificar(filtro.Cursor, out var cursorFecha, out var cursorId))
+        if (!string.IsNullOrEmpty(filtro.Cursor))
         {
+            if (!CodificadorCursor.IntentarDecodificar(filtro.Cursor, out var cursorFecha, out var cursorId))
+            {
+                throw new ExcepcionValidacion(new Dictionary<string, string[]> { ["Cursor"] = [MensajesValidacion.CURSOR_INVALIDO] });
+            }
+
             consulta.Append(" AND (a.FechaAutorizacion < @CursorFecha OR (a.FechaAutorizacion = @CursorFecha AND a.Id < @CursorId))");
             parametros.Add("CursorFecha", cursorFecha, DbType.DateTime2);
             parametros.Add("CursorId", cursorId, DbType.Guid);

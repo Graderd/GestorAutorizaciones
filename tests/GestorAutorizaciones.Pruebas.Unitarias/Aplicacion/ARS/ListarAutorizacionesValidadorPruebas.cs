@@ -87,4 +87,22 @@ public class ListarAutorizacionesValidadorPruebas
     {
         _validador.Validate(Consulta(new FiltroAutorizacionesDto(NumeroDocumentoAfiliado: "00100000001"))).IsValid.ShouldBeTrue();
     }
+
+    [Fact]
+    public void NumeroAutorizacion_de_21_caracteres_falla_y_de_20_pasa()
+    {
+        var resultado = _validador.Validate(Consulta(new FiltroAutorizacionesDto(NumeroAutorizacion: new string('a', 21))));
+
+        resultado.Errors.ShouldContain(e => e.PropertyName == "NumeroAutorizacion" && e.ErrorMessage == MensajesValidacion.NUMERO_AUTORIZACION_EXCEDE_MAXIMO);
+        _validador.Validate(Consulta(new FiltroAutorizacionesDto(NumeroAutorizacion: new string('a', 20)))).IsValid.ShouldBeTrue();
+    }
+
+    [Fact]
+    public void NumeroAfiliado_de_21_caracteres_falla_y_de_20_pasa()
+    {
+        var resultado = _validador.Validate(Consulta(new FiltroAutorizacionesDto(NumeroAfiliado: new string('a', 21))));
+
+        resultado.Errors.ShouldContain(e => e.PropertyName == "NumeroAfiliado" && e.ErrorMessage == MensajesValidacion.NUMERO_AFILIADO_EXCEDE_MAXIMO);
+        _validador.Validate(Consulta(new FiltroAutorizacionesDto(NumeroAfiliado: new string('a', 20)))).IsValid.ShouldBeTrue();
+    }
 }

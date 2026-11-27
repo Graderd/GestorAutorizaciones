@@ -14,6 +14,14 @@ public class ListarAutorizacionesValidador : AbstractValidator<ListarAutorizacio
             .When(x => !string.IsNullOrEmpty(x.Filtro.Cursor))
             .WithMessage(MensajesValidacion.CURSOR_INVALIDO)
             .OverridePropertyName("Cursor");
+        RuleFor(x => x.Filtro.NumeroAutorizacion)
+            .MaximumLength(20)
+            .WithMessage(MensajesValidacion.NUMERO_AUTORIZACION_EXCEDE_MAXIMO)
+            .OverridePropertyName("NumeroAutorizacion");
+        RuleFor(x => x.Filtro.NumeroAfiliado)
+            .MaximumLength(20)
+            .WithMessage(MensajesValidacion.NUMERO_AFILIADO_EXCEDE_MAXIMO)
+            .OverridePropertyName("NumeroAfiliado");
         RuleFor(x => x.Filtro.NumeroDocumentoAfiliado)
             .Must(d => d!.Length == 11 && d.All(char.IsAsciiDigit))
             .When(x => x.Filtro.NumeroDocumentoAfiliado is not null)

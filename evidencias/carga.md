@@ -6,6 +6,27 @@ Escenario: `pruebas-carga/autorizaciones.js`. Comando:
 docker compose --profile carga run --rm k6 run /scripts/autorizaciones.js
 ```
 
+## Como reproducir
+
+Desde la raiz del repo, con `.env` copiado de `.env.ejemplo`:
+
+```
+# 1. fijar la escala 1 en .env (ESCALA_DATOS=1; SQL_PUERTO=14330 si 1433 esta ocupado)
+sed -i 's/^ESCALA_DATOS=.*/ESCALA_DATOS=1/' .env
+# 2. levantar todo; la api espera a que los seeders terminen con exito
+docker compose up -d --build
+# 3. saber que los seeders terminaron (unos 40 min en esta maquina; bloquea hasta salir)
+docker compose wait seeders        # o: docker compose logs -f seeders, hasta 05_Seguridad/09_EmpleadosUsuarios.sql
+docker compose ps api              # debe quedar (healthy)
+# 4. prueba (2 min por defecto)
+docker compose --profile carga run --rm k6 run /scripts/autorizaciones.js
+# opciones: -e DURACION=30s  -e URL_BASE=http://api:8080  (BASE_URL es alias)  -e VUS_LISTADO=50 -e VUS_CREACION=10
+# 5. limpiar
+docker compose down -v
+```
+
+En Git Bash anteponer `export MSYS_NO_PATHCONV=1` para los comandos con rutas de contenedor.
+
 ## Entorno
 
 - Escala de datos usada: **1** (`ESCALA_DATOS=1`): 2,000,000 autorizaciones y 5,000,097 detalles sembrados por los seeders
@@ -35,11 +56,25 @@ docker compose --profile carga run --rm k6 run /scripts/autorizaciones.js
 | Umbral listado p(95) < 300 ms | **cumple** (14.26 ms) |
 | Umbral fallos < 1 % | **cumple** (0 %) |
 
-Los dos thresholds quedaron verdes en la primera corrida valida; no hizo falta analisis adicional con Jaeger ni cambiar
-indices (sin migracion nueva). El maximo de 1.78 s en listado corresponde al arranque en frio (primeras consultas con
-cache de paginas vacia y JIT) y no afecta al p(95).
+Los thresholds de la corrida de 2 min quedaron verdes en la primera corrida valida; no hizo falta analisis adicional con Jaeger ni cambiar
+indices (sin migracion nueva). El maximo de 1.78 s en listado (una peticion aislada) probablemente se debe al arranque
+(calentamiento de la api y de la cache de SQL Server), pero no se investigo.
 
 Una corrida previa aborto en `setup()` porque el pool buscaba prestadores FARMACIA en las primeras 10 paginas del catalogo
 (ordenado por numero, los primeros son MEDICO); se cambio a MEDICO + servicios CONSULTA. No llego a generar carga.
 
 Las lecturas logicas de las consultas de listado contra esta misma base estan en `evidencias/consultas.md`.
+
+## Limitaciones y lectura de los numeros
+
+- Los pools de `setup()` son estrechos: 600 afiliados (las 3 primeras paginas del catalogo), prestadores MEDICO de las primeras
+  paginas, un solo tipo de servicio. Los filtros por `idAfiliado`/`idPrestador` tocan pocas filas calientes en cache, por lo que
+  el p(95) de 14.26 ms es **optimista** respecto de una distribucion real de consultas.
+- Hay tiempos de espera (0.2 s entre paginas, 0.5 s entre listados, 1 s entre creaciones), asi que el escenario genera unos
+  146 req/s en total y no es una prueba de saturacion.
+- Creaciones: el escenario original no mostraba metricas por grupo de creacion. La base paso de 2,000,000 a 2,001,140 autorizaciones
+  tras la corrida, o sea unas 1,140 creaciones (todas con 201: 100 % de checks). No se guardo el p(95) de creacion de la corrida de
+  2 min; el script ahora lo reporta (`http_req_duration{grupo:creacion}`). Referencia de la corrida corta de validacion (30 s,
+  escala 0.01, no la de escala 1): creacion p(95) = 111.56 ms, listado p(95) = 24.23 ms, 100 % de checks.
+- La corrida de 2 min sobre escala 1 se hizo con la version anterior del script (checks solo de estado HTTP); la version actual
+  agrega checks de contenido y se valido solo en la corrida corta.

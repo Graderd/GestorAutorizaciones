@@ -27,6 +27,8 @@ export const options = {
   thresholds: {
     'http_req_duration{grupo:listado}': ['p(95)<300'],
     'http_req_failed': ['rate<0.01'],
+    'checks': ['rate>0.99'],
+    'http_req_duration{grupo:creacion}': ['max>=0'],
   },
 };
 
@@ -85,19 +87,19 @@ export function setup() {
   const servicios = obtener(`/api/v1/servicios?tamanioPagina=200&idTipoServicio=${tipoConsulta.id}`, tokenDigitador)
     .elementos.filter((s) => s.activo).map((s) => s.id);
 
-  const farmacias = [];
+  const prestadoresMedicos = [];
   const prestadoresFiltro = [];
-  for (let p = 1; p <= 10 && farmacias.length < 50; p++) {
+  for (let p = 1; p <= 10 && prestadoresMedicos.length < 50; p++) {
     const pagina = obtener(`/api/v1/prestadores?indicePagina=${p}&tamanioPagina=200`, tokenDigitador).elementos;
     pagina.filter((x) => x.activo).forEach((x) => {
       prestadoresFiltro.push(x.id);
       if (x.codigoTipoPrestador === 'MEDICO') {
-        farmacias.push(x.id);
+        prestadoresMedicos.push(x.id);
       }
     });
   }
 
-  if (!afiliados.length || !intermediarios.length || !servicios.length || !farmacias.length) {
+  if (!afiliados.length || !intermediarios.length || !servicios.length || !prestadoresMedicos.length) {
     throw new Error('no se pudo armar el pool de datos validos');
   }
 
@@ -107,7 +109,7 @@ export function setup() {
     afiliados,
     intermediarios,
     servicios,
-    farmacias,
+    prestadoresMedicos,
     prestadoresFiltro,
   };
 }
@@ -145,7 +147,11 @@ export function listado(datos) {
     const ok = check(r, { 'listado 200': (x) => x.status === 200 });
     if (!ok) break;
     const cuerpo = r.json('datos');
-    if (!cuerpo.tieneMas || !cuerpo.cursorSiguiente) break;
+    const formaOk = check(cuerpo || {}, {
+      'listado con elementos': (d) => d !== null && d !== undefined && Array.isArray(d.elementos),
+      'listado respeta tamanioPagina': (d) => !!d && Array.isArray(d.elementos) && d.elementos.length <= 50,
+    });
+    if (!formaOk || !cuerpo || !cuerpo.tieneMas || !cuerpo.cursorSiguiente) break;
     cursor = cuerpo.cursorSiguiente;
     sleep(0.2);
   }
@@ -155,7 +161,7 @@ export function listado(datos) {
 export function creacion(datos) {
   const cuerpo = {
     idAfiliado: aleatorio(datos.afiliados),
-    idPrestador: aleatorio(datos.farmacias),
+    idPrestador: aleatorio(datos.prestadoresMedicos),
     idIntermediario: aleatorio(datos.intermediarios),
     detalles: [
       { idServicio: aleatorio(datos.servicios), montoReclamado: Math.round((100 + Math.random() * 5000) * 100) / 100 },
@@ -165,6 +171,9 @@ export function creacion(datos) {
     headers: { ...JSON_CABECERA, Authorization: `Bearer ${datos.tokenDigitador}`, 'Idempotency-Key': uuidv4() },
     tags: { grupo: 'creacion' },
   });
-  check(r, { 'creacion 201': (x) => x.status === 201 });
+  check(r, {
+    'creacion 201': (x) => x.status === 201,
+    'creacion devuelve id': (x) => x.status === 201 && !!x.json('datos.id'),
+  });
   sleep(1);
 }

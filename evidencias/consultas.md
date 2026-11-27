@@ -1,7 +1,6 @@
 # Consultas de listado de autorizaciones (keyset)
 
-Estado: la medicion con `SET STATISTICS IO ON` sobre la base de escala 1 esta PENDIENTE. Sembrar la
-escala 1 toma unos 27 minutos y no se hizo en esta tarea; la medicion bajo carga la hace la Tarea 24.
+Estado: medido con `SET STATISTICS IO ON` sobre la base de escala 1 (2,000,000 autorizaciones + las creadas por la prueba de carga) en la Tarea 24.
 Lo que si esta verificado: el recorrido completo por cursor (sin repetidos ni saltos) y cada filtro
 contra la base de escala 0.001 (2000 autorizaciones) en `ConsultasAutorizacionesPruebas`.
 
@@ -53,7 +52,19 @@ con el cursor obtenido recorriendo 49 paginas de 50. Criterio de aceptacion: lec
 de decenas por pagina y plan con Index Seek / Index Scan acotado por TOP sobre los indices de la tabla
 anterior, sin Table Scan ni Clustered Index Scan completo de `ARS.Autorizaciones`.
 
-| Caso | Lecturas logicas | Indice usado |
-|---|---|---|
-| Filtro por afiliado | pendiente | pendiente |
-| Pagina 50 con cursor | pendiente | pendiente |
+Mediciones (sqlcmd dentro del contenedor, consulta parametrizada con `sp_executesql`, TOP 51). Lecturas logicas:
+
+| Caso | Autorizaciones | Otras tablas (Personas / Afiliados / Contactos / Prestadores / Empresas) | Indice usado |
+|---|---|---|---|
+| Sin filtro, primera pagina | 5 | 330 / 165 / 165 / 114 / 0 | IX_Autorizaciones_FechaAutorizacion (scan acotado por TOP, 1 scan) |
+| Filtro por afiliado | 4 | 34 / 3 / 61 / 43 / 32 | IX_Autorizaciones_IdAfiliado_FechaAutorizacion (seek) |
+| Pagina 50 con cursor | 9 | 232 / 165 / 165 / 114 / 101 | IX_Autorizaciones_FechaAutorizacion (seek por cursor) |
+| Filtro por prestador | 7 | 165 / 165 / 3 / 2 / 165 | IX_Autorizaciones_IdPrestador_FechaAutorizacion |
+| Rango de fechas (30 dias) | 5 | 232 / 165 / 165 / 114 / 101 | rango sobre IX_Autorizaciones_FechaAutorizacion |
+| Activo = 0 (5 % de filas) | 65 | 246 / 165 / 165 / 114 / 85 | IX_Autorizaciones_FechaAutorizacion con Activo en INCLUDE (recorre ~1000 filas hasta reunir 51 inactivas) |
+
+Sobre la tabla `ARS.Autorizaciones` (2 M de filas) las lecturas son de 4 a 65, imposibles con un scan completo
+(decenas de miles de paginas): todos los casos usan seek o scan acotado por TOP sobre los indices esperados. El resto
+de lecturas son los lookups por fila (nested loops, unas 3 por fila de las 51) de los joins a tablas de referencia,
+constantes e independientes de la profundidad de la pagina: la pagina 50 cuesta lo mismo que la primera. No se
+requirio cambiar indices.

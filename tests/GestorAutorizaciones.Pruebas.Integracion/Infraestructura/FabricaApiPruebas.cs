@@ -38,6 +38,8 @@ public sealed class FabricaApiPruebas(string cadenaConexion, string? cadenaMongo
 
     public const string CLAVE_JWT_PRUEBAS = "clave-jwt-solo-para-pruebas-0123456789-abcdef";
 
+    public const string CLAVE_CIFRADO_PRUEBAS = "UFJVRUJBUy1jbGF2ZS1hZXMtMzItYnl0ZXMtMDEyMzQ=";
+
     public static async Task<FabricaApiPruebas> CrearAsync(ContenedorSqlFixture fixture, string? cadenaMongo = null)
     {
         await _candado.WaitAsync();
@@ -111,6 +113,7 @@ public sealed class FabricaApiPruebas(string cadenaConexion, string? cadenaMongo
         builder.UseEnvironment("Pruebas");
         builder.UseSetting("ConnectionStrings:BaseDatos", cadenaConexion);
         builder.UseSetting("Jwt:Clave", CLAVE_JWT_PRUEBAS);
+        builder.UseSetting("Cifrado:Clave", CLAVE_CIFRADO_PRUEBAS);
         if (cadenaMongo is not null)
         {
             builder.UseSetting("Mongo:CadenaConexion", cadenaMongo);

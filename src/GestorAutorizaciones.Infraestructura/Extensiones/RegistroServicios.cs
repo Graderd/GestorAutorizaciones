@@ -16,6 +16,7 @@ public static class RegistroServicios
         servicios.AddScoped<ICalculadoraDistribucionMontos, CalculadoraDistribucionMontos>();
         servicios.AddScoped<IConsultasAutorizaciones, ConsultasAutorizaciones>();
         servicios.AddScoped<IConsultasCatalogos, ConsultasCatalogos>();
+        servicios.AddSingleton<IServicioCifrado, ServicioCifrado>();
         servicios.AddScoped<IPublicadorEventos, PublicadorEventosSinMensajeria>();
 
         return servicios;

@@ -96,7 +96,9 @@ public sealed class TraficoHttpPruebas(ContenedorSqlFixture fixture)
         await using var fabrica = await FabricaApiPruebas.CrearAsync(fixture);
         using var cliente = fabrica.CrearClienteAnonimo();
 
-        using var respuesta = await cliente.GetAsync("/salud/live");
+        using var respuesta = await cliente.GetAsync("/salud/vivo");
+
+        respuesta.StatusCode.ShouldBe(HttpStatusCode.OK);
 
         fabrica.ColaAuditoria.Trafico.ShouldBeEmpty();
     }

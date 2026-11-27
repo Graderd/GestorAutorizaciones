@@ -19,8 +19,10 @@ public static class ContenedorExtensiones
             .AgregarAuditoriaMongo(configuracion)
             .AgregarRepositorios()
             .AgregarServicios<TServicioAutenticacion>()
+            .AgregarCacheDistribuida(configuracion)
             .AgregarValidaciones()
-            .AgregarMensajeria(configuracion);
+            .AgregarMensajeria(configuracion)
+            .AgregarObservabilidad(configuracion);
         servicios.AgregarSeguridad(configuracion);
         servicios.AddOpenApi(opciones =>
         {
@@ -46,6 +48,7 @@ public static class ContenedorExtensiones
         aplicacion.UseRateLimiter();
         aplicacion.UseAuthentication();
         aplicacion.UseAuthorization();
+        aplicacion.UsarSalud();
         aplicacion.MapHub<HubAutorizaciones>(HubAutorizaciones.RUTA);
 
         return aplicacion;

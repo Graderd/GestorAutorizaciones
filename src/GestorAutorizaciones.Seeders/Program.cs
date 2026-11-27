@@ -1,3 +1,4 @@
+using System.Text;
 using GestorAutorizaciones.Seeders;
 using Microsoft.Extensions.Logging;
 
@@ -35,6 +36,25 @@ switch (opciones.Comando)
             return CODIGO_FALLO;
         }
     case "convertir-medicamentos":
+        if (opciones.Argumentos.Length != 2)
+        {
+            RegistroSeeders.Uso(logger);
+            return CODIGO_FALLO;
+        }
+
+        try
+        {
+            using var lector = new StreamReader(opciones.Argumentos[0], Encoding.Latin1);
+            var nombres = ConversorMedicamentosCsv.LeerNombres(lector);
+            await File.WriteAllTextAsync(opciones.Argumentos[1], ConversorMedicamentosCsv.GenerarScript(nombres), new UTF8Encoding(false));
+            RegistroSeeders.MedicamentosConvertidos(logger, nombres.Count, opciones.Argumentos[1]);
+            return CODIGO_EXITO;
+        }
+        catch (Exception excepcion)
+        {
+            RegistroSeeders.ConversionFallida(logger, excepcion);
+            return CODIGO_FALLO;
+        }
     case "generar-hash":
         RegistroSeeders.NoImplementado(logger);
         return CODIGO_NO_IMPLEMENTADO;

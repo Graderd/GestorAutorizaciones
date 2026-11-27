@@ -22,6 +22,12 @@ public static partial class RegistroSeeders
     [LoggerMessage(Level = LogLevel.Error, Message = "La ejecucion de seeders fallo")]
     public static partial void EjecucionFallida(ILogger logger, Exception excepcion);
 
+    [LoggerMessage(Level = LogLevel.Information, Message = "Se convirtieron {Cantidad} medicamentos en {Archivo}")]
+    public static partial void MedicamentosConvertidos(ILogger logger, int cantidad, string archivo);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "La conversion de medicamentos fallo")]
+    public static partial void ConversionFallida(ILogger logger, Exception excepcion);
+
     [LoggerMessage(Level = LogLevel.Warning, Message = "No implementado")]
     public static partial void NoImplementado(ILogger logger);
 

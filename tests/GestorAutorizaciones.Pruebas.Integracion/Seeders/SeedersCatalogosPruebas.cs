@@ -59,6 +59,15 @@ public sealed class SeedersCatalogosPruebas(ContenedorSqlFixture fixture)
     }
 
     [Fact]
+    public async Task Carga_medicamentos()
+    {
+        var cadena = await Ejecutar();
+
+        (await ContarServicios(cadena, "MEDICAMENTO")).ShouldBeGreaterThanOrEqualTo(15000);
+        (await Escalar<int>(cadena, "SELECT COUNT(*) FROM ARS.Servicios WHERE Codigo = N'MED-000001'")).ShouldBe(1);
+    }
+
+    [Fact]
     public async Task Reejecutar_scripts_no_duplica()
     {
         var cadena = await Ejecutar();

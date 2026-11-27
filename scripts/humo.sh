@@ -7,13 +7,16 @@ api="${API_URL:-http://localhost:8080}"
 jaeger="${JAEGER_URL:-http://localhost:16686}"
 rabbit="${RABBIT_URL:-http://localhost:15672}"
 contrasenia="${CONTRASENIA_ADMIN:-Demo#2026}"
-[ -f .env ] && set -a && . ./.env && set +a
+leer_env() { { [ -f .env ] && grep -E "^$1=" .env | head -1 | cut -d= -f2- | tr -d '\r'; } || true; }
+SA_PASSWORD="${SA_PASSWORD:-$(leer_env SA_PASSWORD)}"
+RABBITMQ_USUARIO="${RABBITMQ_USUARIO:-$(leer_env RABBITMQ_USUARIO)}"
+RABBITMQ_CONTRASENIA="${RABBITMQ_CONTRASENIA:-$(leer_env RABBITMQ_CONTRASENIA)}"
 fallos=0
 
 paso() { printf '%-60s' "$1"; }
 ok() { echo "OK"; }
 falla() { echo "FALLA ($1)"; fallos=$((fallos + 1)); }
-campo() { grep -o "\"$1\":\"[^\"]*\"" | head -1 | cut -d'"' -f4; }
+campo() { grep -o "\"$1\":\"[^\"]*\"" | head -1 | cut -d'"' -f4 || true; }
 
 sql() {
   docker compose exec -T sqlserver /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$SA_PASSWORD" \
@@ -25,7 +28,7 @@ respuesta=$(curl -sS -w '\n%{http_code}' -H 'Content-Type: application/json' \
   -d "{\"nombreUsuario\":\"admin\",\"contrasenia\":\"$contrasenia\"}" "$api/api/v1/autenticacion/iniciar-sesion")
 codigo=${respuesta##*$'\n'}
 token=$(echo "$respuesta" | campo token)
-if [ "$codigo" = "200" ] && [ -n "$token" ]; then ok; else falla "$codigo"; exit 1; fi
+if [ "$codigo" = "200" ] && [ -n "$token" ]; then ok; else falla "HTTP $codigo, token vacio"; exit 1; fi
 
 paso "referencias desde SQL Server"
 afiliado=$(sql "SELECT TOP 1 af.Id FROM ARS.Afiliados af JOIN ARS.Contratantes c ON c.Id=af.IdContratante AND c.Activo=1 WHERE af.Activo=1 ORDER BY af.Id")

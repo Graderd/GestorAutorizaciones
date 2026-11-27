@@ -12,12 +12,12 @@ services:
       MSSQL_SA_PASSWORD: ${SA_PASSWORD:?defina SA_PASSWORD en .env}
       MSSQL_MEMORY_LIMIT_MB: "2304"
     ports:
-      - "1433:1433"
+      - "127.0.0.1:${SQL_PUERTO:-1433}:1433"
     volumes:
       - sqlserver-datos:/var/opt/mssql
     mem_limit: 3g
     healthcheck:
-      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q \"SELECT 1\" -b -o /dev/null"]
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -b -Q \"IF EXISTS (SELECT 1 FROM sys.databases WHERE state <> 0) RAISERROR('no listo',16,1)\" -o /dev/null"]
       interval: 10s
       timeout: 5s
       retries: 20
@@ -26,7 +26,7 @@ services:
   mongodb:
     image: mongo:8.0
     ports:
-      - "27017:27017"
+      - "127.0.0.1:27017:27017"
     volumes:
       - mongo-datos:/data/db
     command: ["mongod", "--wiredTigerCacheSizeGB", "0.25"]
@@ -44,8 +44,8 @@ services:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USUARIO:-guest}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_CONTRASENIA:-guest}
     ports:
-      - "5672:5672"
-      - "15672:15672"
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
     volumes:
       - rabbitmq-datos:/var/lib/rabbitmq
     mem_limit: 512m
@@ -59,7 +59,7 @@ services:
   redis:
     image: redis:7.4-alpine
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
     mem_limit: 192m
     healthcheck:
@@ -73,8 +73,8 @@ services:
     environment:
       COLLECTOR_OTLP_ENABLED: "true"
     ports:
-      - "16686:16686"
-      - "4317:4317"
+      - "127.0.0.1:16686:16686"
+      - "127.0.0.1:4317:4317"
     mem_limit: 256m
 
   seeders:
@@ -110,7 +110,7 @@ services:
       Redis__CadenaConexion: redis:6379
       Otlp__Endpoint: http://jaeger:4317
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     depends_on:
       seeders:
         condition: service_completed_successfully
@@ -130,7 +130,7 @@ services:
     profiles: ["calidad"]
     image: sonarqube:26.11.0.134175-community
     ports:
-      - "9000:9000"
+      - "127.0.0.1:9000:9000"
     volumes:
       - sonarqube-datos:/opt/sonarqube/data
       - sonarqube-extensiones:/opt/sonarqube/extensions

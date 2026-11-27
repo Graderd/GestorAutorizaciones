@@ -18,10 +18,13 @@ public sealed partial class EjecutorSeeders(
 {
     private const string MARCADOR_ESCALA = "@@ESCALA@@";
     private const string USUARIO_SISTEMA = "Sistema";
+    private const int INTENTOS_MIGRACION = 5;
+    private const int ESPERA_BASE_SEGUNDOS = 3;
+    private static readonly HashSet<int> ERRORES_ARRANQUE = [1801, 4060, 4063, 18456, 18451, 233, 53, 40, -1, -2, 10053, 10054, 10060, 10061];
 
     public async Task EjecutarAsync(CancellationToken cancelacion = default)
     {
-        await MigrarAsync(cancelacion);
+        await MigrarConReintentosAsync(cancelacion);
         if (recuperacionSimple)
         {
             await EstablecerRecuperacionSimpleAsync(cancelacion);
@@ -41,6 +44,22 @@ public sealed partial class EjecutorSeeders(
             }
 
             await EjecutarArchivoAsync(conexion, nombre, ruta, cancelacion);
+        }
+    }
+
+    private async Task MigrarConReintentosAsync(CancellationToken cancelacion)
+    {
+        for (var intento = 1; ; intento++)
+        {
+            try
+            {
+                await MigrarAsync(cancelacion);
+                return;
+            }
+            catch (SqlException excepcion) when (intento < INTENTOS_MIGRACION && ERRORES_ARRANQUE.Contains(excepcion.Number))
+            {
+                await Task.Delay(TimeSpan.FromSeconds(ESPERA_BASE_SEGUNDOS * intento), cancelacion);
+            }
         }
     }
 

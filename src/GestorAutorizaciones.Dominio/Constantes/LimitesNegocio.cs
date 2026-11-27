@@ -8,4 +8,5 @@ public static class LimitesNegocio
     public const int TAMANIO_PAGINA_MAXIMO = 200;
     public const int MAXIMO_DETALLES = 50;
     public const int LONGITUD_MAXIMA_MOTIVO = 500;
+    public const int LONGITUD_MAXIMA_TEXTO_CATALOGO = 100;
 }

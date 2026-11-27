@@ -15,6 +15,7 @@ public static class RegistroServicios
         servicios.AddScoped<IServicioAutenticacion, TServicioAutenticacion>();
         servicios.AddScoped<ICalculadoraDistribucionMontos, CalculadoraDistribucionMontos>();
         servicios.AddScoped<IConsultasAutorizaciones, ConsultasAutorizaciones>();
+        servicios.AddScoped<IConsultasCatalogos, ConsultasCatalogos>();
         servicios.AddScoped<IPublicadorEventos, PublicadorEventosSinMensajeria>();
 
         return servicios;

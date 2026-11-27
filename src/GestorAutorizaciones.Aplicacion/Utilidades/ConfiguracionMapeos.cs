@@ -1,4 +1,5 @@
 using GestorAutorizaciones.Aplicacion.DTOS.ARS.Autorizaciones;
+using GestorAutorizaciones.Aplicacion.DTOS.ARS.Catalogos;
 using GestorAutorizaciones.Dominio.Entidades.ARS;
 using Mapster;
 
@@ -23,6 +24,30 @@ public static class ConfiguracionMapeos
                 : s.Prestador.Contacto.Empresa != null ? s.Prestador.Contacto.Empresa.Nombre : string.Empty)
             .Map(d => d.Version, s => Convert.ToBase64String(s.VersionFila))
             .Map(d => d.Detalles, s => s.Detalles);
+
+        configuracion.NewConfig<Afiliado, AfiliadoDto>()
+            .Map(d => d.NumeroDocumento, s => s.Persona.NumeroDocumento)
+            .Map(d => d.NombreCompleto, s => s.Persona.Nombre + " " + s.Persona.Apellido)
+            .Map(d => d.CodigoTipoAfiliado, s => s.TipoAfiliado.Codigo);
+
+        configuracion.NewConfig<Prestador, PrestadorDto>()
+            .Map(d => d.Nombre, s => s.Contacto.Persona != null
+                ? s.Contacto.Persona.Nombre + " " + s.Contacto.Persona.Apellido
+                : s.Contacto.Empresa != null ? s.Contacto.Empresa.Nombre : string.Empty)
+            .Map(d => d.CodigoTipoPrestador, s => s.TipoPrestador.Codigo);
+
+        configuracion.NewConfig<Intermediario, IntermediarioDto>()
+            .Map(d => d.Nombre, s => s.Contacto.Persona != null
+                ? s.Contacto.Persona.Nombre + " " + s.Contacto.Persona.Apellido
+                : s.Contacto.Empresa != null ? s.Contacto.Empresa.Nombre : string.Empty);
+
+        configuracion.NewConfig<Contratante, ContratanteDto>()
+            .Map(d => d.Nombre, s => s.Contacto.Persona != null
+                ? s.Contacto.Persona.Nombre + " " + s.Contacto.Persona.Apellido
+                : s.Contacto.Empresa != null ? s.Contacto.Empresa.Nombre : string.Empty);
+
+        configuracion.NewConfig<Servicio, ServicioDto>()
+            .Map(d => d.CodigoTipoServicio, s => s.TipoServicio.Codigo);
 
         configuracion.Compile();
         return configuracion;

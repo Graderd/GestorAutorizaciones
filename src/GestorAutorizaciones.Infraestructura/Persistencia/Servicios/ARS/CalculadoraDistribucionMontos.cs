@@ -8,7 +8,7 @@ using Microsoft.Extensions.Caching.Hybrid;
 
 namespace GestorAutorizaciones.Infraestructura.Persistencia.Servicios.ARS;
 
-public class CalculadoraDistribucionMontos(ContextoAplicacion contexto, HybridCache cache) : ICalculadoraDistribucionMontos
+public class CalculadoraDistribucionMontos(IDbContextFactory<ContextoAplicacion> fabricaContextos, HybridCache cache) : ICalculadoraDistribucionMontos
 {
     public const string CLAVE_CACHE = "reglas-distribucion";
 
@@ -22,10 +22,14 @@ public class CalculadoraDistribucionMontos(ContextoAplicacion contexto, HybridCa
     {
         var reglas = await cache.GetOrCreateAsync(
             CLAVE_CACHE,
-            async cancelacionCache => await contexto.ReglasDistribucion
-                .AsNoTracking()
-                .Where(r => r.Activo)
-                .ToListAsync(cancelacionCache),
+            async cancelacionCache =>
+            {
+                await using var contexto = await fabricaContextos.CreateDbContextAsync(cancelacionCache);
+                return await contexto.ReglasDistribucion
+                    .AsNoTracking()
+                    .Where(r => r.Activo)
+                    .ToListAsync(cancelacionCache);
+            },
             _opcionesCache,
             cancellationToken: cancelacion);
 

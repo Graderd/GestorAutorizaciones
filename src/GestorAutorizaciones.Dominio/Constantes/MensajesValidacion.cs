@@ -38,4 +38,9 @@ public static class MensajesValidacion
     public const string TAMANIO_PAGINA_INVALIDO = "El tamanio de pagina debe estar entre 1 y 200.";
     public const string NUMERO_AUTORIZACION_EXCEDE_MAXIMO = "El numero de autorizacion admite como maximo 20 caracteres.";
     public const string NUMERO_AFILIADO_EXCEDE_MAXIMO = "El numero de afiliado admite como maximo 20 caracteres.";
+    public const string IF_MATCH_INVALIDO = "El encabezado If-Match es requerido con el formato \"<version>\" o W/\"<version>\".";
+    public const string SOLICITUD_MAL_FORMADA = "La solicitud contiene datos con formato invalido.";
+    public const string NO_AUTENTICADO = "Debe autenticarse para acceder a este recurso.";
+    public const string ACCESO_DENEGADO = "No tiene permiso para realizar esta accion.";
+    public const string RECURSO_NO_ENCONTRADO = "El recurso solicitado no existe.";
 }

@@ -1,0 +1,43 @@
+using GestorAutorizaciones.Aplicacion.Interfaces.Servicios.Compartido;
+using GestorAutorizaciones.Infraestructura.Interceptores;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Scalar.AspNetCore;
+
+namespace GestorAutorizaciones.Infraestructura.Extensiones;
+
+public static class ContenedorExtensiones
+{
+    public static IServiceCollection AgregarInfraestructura<TServicioAutenticacion>(this IServiceCollection servicios, IConfiguration configuracion)
+        where TServicioAutenticacion : class, IServicioAutenticacion
+    {
+        servicios
+            .AgregarPersistencia(configuracion)
+            .AgregarRepositorios()
+            .AgregarServicios<TServicioAutenticacion>()
+            .AgregarValidaciones();
+        servicios.AddAuthentication();
+        servicios.AddAuthorization();
+        servicios.AddOpenApi(opciones => opciones.AddDocumentTransformer<TransformadorDocumentoBearer>());
+
+        return servicios;
+    }
+
+    public static WebApplication UsarInfraestructura(this WebApplication aplicacion)
+    {
+        aplicacion.UseMiddleware<InterceptorExcepciones>();
+        aplicacion.UseStatusCodePages(contexto => ConstructorRespuestasError.EscribirPorCodigoAsync(contexto.HttpContext));
+        if (aplicacion.Environment.IsDevelopment())
+        {
+            aplicacion.MapOpenApi();
+            aplicacion.MapScalarApiReference();
+        }
+
+        aplicacion.UseAuthentication();
+        aplicacion.UseAuthorization();
+
+        return aplicacion;
+    }
+}

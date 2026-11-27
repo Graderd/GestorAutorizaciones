@@ -4,6 +4,7 @@ using GestorAutorizaciones.Dominio.Excepciones;
 using GestorAutorizaciones.Infraestructura.Persistencia.Contextos;
 using GestorAutorizaciones.Infraestructura.Persistencia.Servicios.ARS;
 using GestorAutorizaciones.Pruebas.Integracion.Infraestructura;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -51,7 +52,7 @@ public sealed class CalculadoraDistribucionMontosPruebas(ContenedorSqlFixture fi
     }
 
     private CalculadoraDistribucionMontos Crear(ContextoAplicacion contexto) =>
-        new(contexto, _proveedor.GetRequiredService<HybridCache>());
+        new(new FabricaContextoPruebas(contexto.Database.GetConnectionString()!), _proveedor.GetRequiredService<HybridCache>());
 
     private static ReglaDistribucion General(decimal porcentaje, DateTime desde, DateTime? hasta = null) =>
         new() { PorcentajeArs = porcentaje, IdTipoServicio = null, VigenteDesde = desde, VigenteHasta = hasta };

@@ -9,4 +9,5 @@ public static class LimitesNegocio
     public const int MAXIMO_DETALLES = 50;
     public const int LONGITUD_MAXIMA_MOTIVO = 500;
     public const int LONGITUD_MAXIMA_TEXTO_CATALOGO = 100;
+    public const int INDICE_PAGINA_MAXIMO = 100_000;
 }

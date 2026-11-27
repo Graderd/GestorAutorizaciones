@@ -123,7 +123,7 @@ public class ConsultasCatalogos(ContextoAplicacion contexto, TypeAdapterConfig c
     private async Task<RespuestaPaginacionBase<TDto>> PaginarAsync<TEntidad, TDto>(IOrderedQueryable<TEntidad> consulta, FiltroCatalogoDto filtro, CancellationToken cancelacion)
     {
         var filas = await consulta
-            .Skip((filtro.IndicePagina - 1) * filtro.TamanioPagina)
+            .Skip(checked((filtro.IndicePagina - 1) * filtro.TamanioPagina))
             .Take(filtro.TamanioPagina + 1)
             .ProjectToType<TDto>(configuracion)
             .ToListAsync(cancelacion);

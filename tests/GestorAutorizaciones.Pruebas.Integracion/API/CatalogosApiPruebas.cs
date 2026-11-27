@@ -101,6 +101,55 @@ public sealed class CatalogosApiPruebas(ContenedorSqlFixture fixture) : IAsyncLi
     }
 
     [Theory]
+    [InlineData("indicePagina=0")]
+    [InlineData("indicePagina=-3")]
+    [InlineData("indicePagina=2147483647&tamanioPagina=200")]
+    [InlineData("indicePagina=100001")]
+    public async Task Indice_pagina_invalido_devuelve_400(string consulta)
+    {
+        using var cliente = _fabrica.CrearCliente();
+
+        using var respuesta = await cliente.GetAsync($"{RUTA}/afiliados?{consulta}");
+
+        respuesta.StatusCode.ShouldBe(HttpStatusCode.BadRequest, await respuesta.Content.ReadAsStringAsync());
+        (await LeerAsync(respuesta)).GetProperty("errores").TryGetProperty("indicePagina", out _).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Prestadores_por_prefijo_de_nombre_devuelve_coincidencias()
+    {
+        await using var conexion = new SqlConnection(_fabrica.CadenaConexion);
+        await conexion.OpenAsync();
+        await using var comando = new SqlCommand(
+            "SELECT TOP 1 COALESCE(p.Nombre, e.Nombre) FROM ARS.Prestadores pr JOIN Relaciones.Contactos c ON c.Id = pr.IdContacto LEFT JOIN Relaciones.Personas p ON p.Id = c.IdPersona LEFT JOIN Relaciones.Empresas e ON e.Id = c.IdEmpresa ORDER BY pr.NumeroPrestador",
+            conexion);
+        var nombre = ((string)(await comando.ExecuteScalarAsync())!).Trim();
+        var inicio = nombre[..Math.Min(3, nombre.Length)];
+        var prefijo = Uri.EscapeDataString(inicio);
+        using var cliente = _fabrica.CrearCliente();
+
+        using var respuesta = await cliente.GetAsync($"{RUTA}/prestadores?texto={prefijo}&tamanioPagina=200");
+
+        respuesta.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var elementos = (await LeerAsync(respuesta)).GetProperty("datos").GetProperty("elementos");
+        elementos.GetArrayLength().ShouldBeGreaterThan(0);
+        elementos.EnumerateArray().ShouldContain(e => e.GetProperty("nombre").GetString()!.StartsWith(inicio, StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task Busqueda_sin_resultados_devuelve_lista_vacia()
+    {
+        using var cliente = _fabrica.CrearCliente();
+
+        using var respuesta = await cliente.GetAsync($"{RUTA}/afiliados?texto=ZZZ-NO-EXISTE-999");
+
+        respuesta.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var datos = (await LeerAsync(respuesta)).GetProperty("datos");
+        datos.GetProperty("elementos").GetArrayLength().ShouldBe(0);
+        datos.GetProperty("tieneMas").GetBoolean().ShouldBeFalse();
+    }
+
+    [Theory]
     [InlineData("prestadores")]
     [InlineData("intermediarios")]
     [InlineData("contratantes")]

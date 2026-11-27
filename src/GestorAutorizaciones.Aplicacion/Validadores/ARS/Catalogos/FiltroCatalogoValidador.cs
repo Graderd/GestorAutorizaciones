@@ -9,7 +9,7 @@ public class FiltroCatalogoValidador<TConsulta> : AbstractValidator<TConsulta> w
     public FiltroCatalogoValidador()
     {
         RuleFor(x => x.Filtro.IndicePagina)
-            .GreaterThanOrEqualTo(1)
+            .InclusiveBetween(1, LimitesNegocio.INDICE_PAGINA_MAXIMO)
             .WithMessage(MensajesValidacion.INDICE_PAGINA_INVALIDO)
             .OverridePropertyName("IndicePagina");
         RuleFor(x => x.Filtro.TamanioPagina)

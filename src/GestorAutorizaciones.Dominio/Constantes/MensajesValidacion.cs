@@ -36,7 +36,7 @@ public static class MensajesValidacion
     public const string DOCUMENTO_AFILIADO_INVALIDO = "El numero de documento del afiliado debe tener 11 digitos.";
     public const string RANGO_FECHAS_INVALIDO = "La fecha desde no puede ser mayor que la fecha hasta.";
     public const string TAMANIO_PAGINA_INVALIDO = "El tamanio de pagina debe estar entre 1 y 200.";
-    public const string INDICE_PAGINA_INVALIDO = "El indice de pagina debe ser mayor o igual a 1.";
+    public const string INDICE_PAGINA_INVALIDO = "El indice de pagina debe estar entre 1 y 100000.";
     public const string TEXTO_CATALOGO_EXCEDE_MAXIMO = "El texto de busqueda admite como maximo 100 caracteres.";
     public const string NUMERO_AUTORIZACION_EXCEDE_MAXIMO = "El numero de autorizacion admite como maximo 20 caracteres.";
     public const string NUMERO_AFILIADO_EXCEDE_MAXIMO = "El numero de afiliado admite como maximo 20 caracteres.";

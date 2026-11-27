@@ -23,6 +23,11 @@ Documento breve para la defensa. Cada decisión indica las alternativas consider
 | Lógica de negocio | A) En Infraestructura. B) En handlers de Aplicación y en Dominio | **B** | Es lo que define Clean Architecture |
 | Datos masivos | A) Archivos `.sql` con millones de `INSERT`. B) T-SQL basado en conjuntos que genera los datos en el servidor | **B** | Archivos de pocos KB, ejecución rápida, compatible con el seeder ADO.NET |
 | Dueño del esquema | A) Scripts SQL de seeders. B) EF Core Migrations | **B** | Una sola fuente de verdad; los seeders solo insertan |
+| Casos de uso | A) Servicios de aplicación con métodos. B) MediatR + CQRS (comandos y consultas separados) | **B** | Un handler por caso de uso y comportamientos transversales (validación, transacción, registro) en el pipeline; evita servicios "dios" y repetir el try/transacción en cada método |
+| Validación de entrada | A) Data Annotations / validación manual. B) FluentValidation | **B** | Reglas legibles y probables en aislamiento (cédula, montos, detalles repetidos), ejecutadas en el pipeline antes del handler; evita `if` dispersos en controladores y handlers |
+| Mapeo entidad → DTO | A) Mapeo manual. B) AutoMapper. C) Mapster | **C** | Configuración explícita y rápida, licencia libre (AutoMapper pasó a comercial); evita código de copia repetitivo |
+| Almacén de auditoría | A) Tablas de auditoría en SQL Server. B) MongoDB | **B** | Documentos flexibles (valores viejos/nuevos por tabla) sin inflar la base transaccional ni competir por sus índices y log; evita migraciones por cada entidad auditada |
+| Observabilidad | A) Solo logs. B) OpenTelemetry + Jaeger | **B** | Trazas de extremo a extremo (HTTP, SQL, MassTransit) con `TraceId` en cada respuesta y estándar abierto (OTLP); evita depender de un proveedor y diagnosticar latencias a ciegas |
 
 ## 3. Licencias: MediatR 12.5 y MassTransit 8
 
@@ -64,14 +69,17 @@ Documento breve para la defensa. Cada decisión indica las alternativas consider
 
 - **Permisos por rol**: el JWT lleva los roles; `ManejadorPermisos` resuelve los permisos del usuario desde `RolesClaims` y los cachea 10 minutos (cambiar permisos de un rol se refleja a lo sumo en ese plazo). Un solo punto de verdad y JWT pequeños. 401 sin autenticación, 403 sin permiso.
 - **Login endurecido**: no se puede enumerar usuarios por tiempo de respuesta (se hace una verificación de hash también cuando el usuario no existe, y todas las fallas devuelven el mismo mensaje); límite de 10 solicitudes por minuto por IP con el rate limiter nativo; bloqueo de cuenta tras 5 intentos; usuarios inactivos o bloqueados reciben 401. La IP real se toma de `X-Forwarded-For` solo si el proxy está en `ProxiesConfiables`; así un cliente no puede evadir el límite falsificando el header.
-- Secretos (clave JWT, clave de cifrado, contraseñas) por variables de entorno; el código no embebe cadenas de conexión ni contraseñas (la herramienta `dotnet ef` también exige `ConnectionStrings__BaseDatos`).
+- **Política por defecto**: `FallbackPolicy = RequireAuthenticatedUser`. Un endpoint nuevo sin `[Authorize]` queda protegido por omisión; los anónimos se declaran explícitamente (login, health checks, Scalar/OpenAPI).
+- Secretos (clave JWT, clave de cifrado, contraseñas) por variables de entorno; el código no embebe cadenas de conexión ni contraseñas (la herramienta `dotnet ef` también exige `ConnectionStrings__BaseDatos`). La clave de cifrado es obligatoria fuera de `Development`/`Pruebas` (validación de opciones al arrancar, igual que RabbitMQ). En el tráfico auditado también se enmascara la cédula del parámetro `numeroDocumentoAfiliado`.
+- La API se conecta como `sa` solo en desarrollo; en producción debe usar un login con privilegios mínimos.
 - Documentación (Scalar/OpenAPI) apagada por defecto y activable con `Documentacion:Habilitada`; Compose la enciende para la demostración.
 
 ## 9. Idempotencia y concurrencia
 
 - **Idempotencia**: header obligatorio `Idempotency-Key` (GUID), guardado en `ClaveIdempotencia` con índice único, junto con el `HashSolicitud` (SHA-256 del cuerpo normalizado). Misma clave y mismo hash: se devuelve la autorización existente (200). Misma clave con otro cuerpo: 409. Dos solicitudes simultáneas que chocan en el índice único: la perdedora captura la violación, lee la ganadora y responde como un reintento. El índice único es el árbitro, no una verificación previa susceptible a condiciones de carrera.
 - **Concurrencia optimista**: columna `rowversion` (`VersionFila`) expuesta como `ETag`; `PUT` e inactivación exigen `If-Match` (400 si falta, 409 si no coincide). Evita pérdidas de actualizaciones sin bloqueos. Alternativa descartada: bloqueo pesimista (mantiene transacciones abiertas durante la interacción del usuario).
-- Todo el comando (autorización, detalles y evento del Outbox) corre en una sola transacción, dentro de `CreateExecutionStrategy()` para convivir con `EnableRetryOnFailure`.
+- La concurrencia se verifica aunque solo cambien las líneas de detalle: el handler marca siempre la autorización como modificada, de modo que EF emite el `UPDATE ... WHERE VersionFila = @original` (y renueva `ETag`, `UltimaActualizacionPor` y `UltimaFechaActualizacion`) incluso si los totales no varían.
+- Todo el comando (autorización, detalles y evento del Outbox) corre en una sola transacción que **se ejecuta una sola vez**. `EnableRetryOnFailure` queda para lecturas y sentencias sueltas fuera de una transacción; el comando se envuelve en `CreateExecutionStrategy()` solo porque EF lo exige con una estrategia de reintentos, pero si ocurre una falla transitoria (deadlock 1205, timeout, según el mismo detector de la estrategia) se hace rollback, se descartan el ChangeTracker (incluidos los mensajes del Outbox) y la auditoría pendiente, y se lanza `ExcepcionTransitoria`, que la API devuelve como **503 con `Retry-After`**. Así nunca se reejecuta un handler con un ChangeTracker sucio ni con el Outbox de la ejecución anterior; el cliente reintenta, y la idempotencia (`Idempotency-Key`) y el `If-Match` hacen seguro ese reintento.
 
 ## 10. Otras decisiones
 

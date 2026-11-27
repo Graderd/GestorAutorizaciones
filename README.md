@@ -27,6 +27,12 @@ docker compose up -d --build
 
 Si el puerto 1433 ya está ocupado en su máquina, defina `SQL_PUERTO=14330` (o el que prefiera) en `.env`; solo cambia el puerto publicado en el host, dentro de Compose los servicios siguen usando `sqlserver:1433`. Todos los puertos se publican únicamente en `127.0.0.1`.
 
+### Ejecutar la API fuera de Compose (`dotnet run`)
+
+Con la infraestructura de Compose en marcha y la base sembrada (`docker compose up -d`; opcionalmente `docker compose stop api`), `dotnet run --project src/GestorAutorizaciones.API` usa el entorno `Development` y `appsettings.Development.json`, cuya cadena apunta a `localhost,1433` con usuario `sa` y la contraseña de desarrollo de `.env.ejemplo` (`Gestor_Dev_Passw0rd!`). Si cambió `SA_PASSWORD` o `SQL_PUERTO` en `.env`, ajuste la cadena con `ConnectionStrings__BaseDatos` en lugar de editar el archivo.
+
+La API se conecta como `sa` solo por comodidad de desarrollo; en producción use un login de SQL Server con privilegios mínimos (lectura/escritura sobre los esquemas de la aplicación, sin permisos de administración del servidor).
+
 ### Escala de datos
 
 La variable `ESCALA_DATOS` de `.env` controla el volumen de datos generados:
@@ -170,7 +176,9 @@ La inactivación no borra: pone `Activo=0` y guarda motivo y fecha. Inactivar un
 
 ### Códigos de respuesta comunes
 
-`400` validación (con `errores` por campo), `401` sin token o credenciales inválidas, `403` sin el permiso requerido, `404` no existe, `409` conflicto (concurrencia, idempotencia, estado), `429` límite de inicio de sesión.
+`400` validación (con `errores` por campo), `401` sin token o credenciales inválidas, `403` sin el permiso requerido, `404` no existe, `409` conflicto (concurrencia, idempotencia, estado), `429` límite de inicio de sesión (con `Retry-After`), `503` falla transitoria de la base de datos (deadlock, timeout) con `Retry-After`: la operación se deshizo completa y se puede reintentar; en creaciones conviene reenviar la misma `Idempotency-Key`.
+
+Toda ruta exige un token válido salvo las marcadas como anónimas: login, health checks y Scalar/OpenAPI cuando están habilitados (política de autorización por defecto `RequireAuthenticatedUser`).
 
 ## Pruebas y cobertura
 
@@ -262,7 +270,8 @@ Todo se configura por variables de entorno (ver `docker-compose.yml`). Las más 
 | Variable | Descripción |
 |---|---|
 | `ConnectionStrings__BaseDatos` | cadena de SQL Server |
-| `Jwt__Clave`, `Cifrado__Clave` | secretos del JWT (HS256) y del cifrado AES-GCM del tráfico auditado; obligatorios |
+| `Jwt__Clave` | secreto del JWT (HS256); obligatorio en todo entorno (mínimo 32 bytes) |
+| `Cifrado__Clave` | clave AES-GCM (base64 de 32 bytes) con que se cifran los cuerpos sensibles del tráfico auditado; obligatoria fuera de `Development` y `Pruebas` mientras `TraficoHttp__Habilitado` sea `true` (la API no arranca sin ella). En desarrollo, si falta, el cuerpo se guarda como `[cifrado-no-disponible]` |
 | `Mongo__CadenaConexion`, `Redis__CadenaConexion`, `Otlp__Endpoint` | MongoDB, Redis y exportador OTLP (Jaeger) |
 | `RabbitMq__Host`, `__Usuario`, `__Contrasenia` | obligatorio fuera de `Development` (la API no arranca sin RabbitMQ configurado) |
 | `Documentacion__Habilitada` | publica Scalar y OpenAPI |

@@ -124,7 +124,7 @@ public static class RegistroObservabilidad
         }
         else
         {
-            constructor.AddRedis(RegistroServicios.CrearOpcionesRedis(cadenaRedis).ToString(), name: "redis", tags: etiquetas, timeout: tiempoLimite);
+            constructor.AddRedis(RegistroServicios.CrearOpcionesRedis(cadenaRedis).ToString(includePassword: true), name: "redis", tags: etiquetas, timeout: tiempoLimite);
         }
     }
 }

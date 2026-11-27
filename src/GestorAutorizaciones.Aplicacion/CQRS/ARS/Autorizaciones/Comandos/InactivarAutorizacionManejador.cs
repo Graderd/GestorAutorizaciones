@@ -26,6 +26,7 @@ public class InactivarAutorizacionManejador(
 
         var ahora = proveedorTiempo.GetUtcNow().UtcDateTime;
         autorizacion.Inactivar(request.Motivo, ahora);
+        repositorioAutorizaciones.MarcarModificada(autorizacion);
 
         await publicador.PublicarAsync(
             new AutorizacionInactivada(

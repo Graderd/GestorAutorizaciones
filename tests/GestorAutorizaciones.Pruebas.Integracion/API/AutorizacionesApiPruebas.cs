@@ -262,6 +262,27 @@ public sealed class AutorizacionesApiPruebas(ContenedorSqlFixture fixture) : IAs
     }
 
     [Fact]
+    public async Task Actualizar_solo_detalles_con_mismos_totales_cambia_ETag_y_el_viejo_da_409()
+    {
+        using var cliente = await _fabrica.CrearClienteComoAsync("admin");
+        var (id, version) = await CrearAsync(cliente);
+        using var primera = await ActualizarAsync(cliente, id, $"\"{version}\"", 400m);
+        primera.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var versionPrimera = (await LeerAsync(primera)).GetProperty("datos").GetProperty("version").GetString()!;
+
+        using var segunda = await ActualizarAsync(cliente, id, $"\"{versionPrimera}\"", 400m);
+        using var conVersionVieja = await ActualizarAsync(cliente, id, $"\"{versionPrimera}\"", 400m);
+
+        segunda.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var datosSegunda = (await LeerAsync(segunda)).GetProperty("datos");
+        datosSegunda.GetProperty("montoReclamadoTotal").GetDecimal().ShouldBe(410m);
+        var versionSegunda = datosSegunda.GetProperty("version").GetString();
+        versionSegunda.ShouldNotBe(versionPrimera);
+        segunda.Headers.ETag!.Tag.ShouldBe($"\"{versionSegunda}\"");
+        conVersionVieja.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+    }
+
+    [Fact]
     public async Task Inactivar_y_luego_actualizar_devuelve_409()
     {
         using var cliente = await _fabrica.CrearClienteComoAsync("admin");

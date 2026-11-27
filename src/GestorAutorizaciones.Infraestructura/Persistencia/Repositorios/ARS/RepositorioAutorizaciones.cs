@@ -62,4 +62,9 @@ public class RepositorioAutorizaciones(ContextoAplicacion contexto)
     {
         Contexto.Entry(autorizacion).Property(x => x.VersionFila).OriginalValue = version;
     }
+
+    public void MarcarModificada(Autorizacion autorizacion)
+    {
+        Contexto.Entry(autorizacion).Property(x => x.UltimaFechaActualizacion).IsModified = true;
+    }
 }

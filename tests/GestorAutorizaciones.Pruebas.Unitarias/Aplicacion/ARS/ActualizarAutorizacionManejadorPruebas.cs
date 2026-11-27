@@ -136,6 +136,7 @@ public class ActualizarAutorizacionManejadorPruebas
         Received.InOrder(() =>
         {
             _repositorioAutorizaciones.EstablecerVersionOriginal(_autorizacion, _version);
+            _repositorioAutorizaciones.MarcarModificada(_autorizacion);
             _unidadDeTrabajo.GuardarCambiosAsync(Arg.Any<CancellationToken>(), Arg.Any<bool>());
         });
     }

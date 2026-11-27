@@ -50,6 +50,8 @@ public class ActualizarAutorizacionManejador(
             detalle.Servicio = referencias.Servicios[detalle.IdServicio];
         }
 
+        repositorioAutorizaciones.MarcarModificada(autorizacion);
+
         await publicador.PublicarAsync(
             new AutorizacionActualizada(
                 autorizacion.Id,

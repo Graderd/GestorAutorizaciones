@@ -28,9 +28,6 @@ public static partial class RegistroSeeders
     [LoggerMessage(Level = LogLevel.Error, Message = "La conversion de medicamentos fallo")]
     public static partial void ConversionFallida(ILogger logger, Exception excepcion);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "No implementado")]
-    public static partial void NoImplementado(ILogger logger);
-
     [LoggerMessage(Level = LogLevel.Error, Message = "Comando desconocido: {Comando}")]
     public static partial void ComandoDesconocido(ILogger logger, string comando);
 }

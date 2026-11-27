@@ -4,7 +4,6 @@ using Microsoft.Extensions.Logging;
 
 const int CODIGO_EXITO = 0;
 const int CODIGO_FALLO = 1;
-const int CODIGO_NO_IMPLEMENTADO = 2;
 
 using var fabrica = LoggerFactory.Create(constructor => constructor.AddSimpleConsole());
 var logger = fabrica.CreateLogger("Seeders");
@@ -56,8 +55,14 @@ switch (opciones.Comando)
             return CODIGO_FALLO;
         }
     case "generar-hash":
-        RegistroSeeders.NoImplementado(logger);
-        return CODIGO_NO_IMPLEMENTADO;
+        if (opciones.Argumentos.Length != 1)
+        {
+            RegistroSeeders.Uso(logger);
+            return CODIGO_FALLO;
+        }
+
+        Console.WriteLine(GeneradorHashContrasenia.Generar(opciones.Argumentos[0]));
+        return CODIGO_EXITO;
     default:
         RegistroSeeders.ComandoDesconocido(logger, opciones.Comando);
         return CODIGO_FALLO;

@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
 
@@ -7,13 +8,14 @@ public sealed class TransformadorDocumentoBearer : IOpenApiDocumentTransformer
 {
     public const string ESQUEMA = "Bearer";
 
-    public Task TransformAsync(OpenApiDocument document, OpenApiDocumentTransformerContext context, CancellationToken cancellationToken)
+    [SuppressMessage("Naming", "CA1725:Parameter names should match base declaration", Justification = "Identificadores en espanol por convencion del proyecto")]
+    public Task TransformAsync(OpenApiDocument documento, OpenApiDocumentTransformerContext contexto, CancellationToken cancelacion)
     {
-        document.Info.Title = "GestorAutorizaciones API";
-        document.Info.Version = "v1";
-        document.Components ??= new OpenApiComponents();
-        document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
-        document.Components.SecuritySchemes[ESQUEMA] = new OpenApiSecurityScheme
+        documento.Info.Title = "GestorAutorizaciones API";
+        documento.Info.Version = "v1";
+        documento.Components ??= new OpenApiComponents();
+        documento.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
+        documento.Components.SecuritySchemes[ESQUEMA] = new OpenApiSecurityScheme
         {
             Type = SecuritySchemeType.Http,
             Scheme = "bearer",
@@ -21,10 +23,10 @@ public sealed class TransformadorDocumentoBearer : IOpenApiDocumentTransformer
             In = ParameterLocation.Header,
             Description = "Token JWT obtenido en /api/v1/autenticacion/iniciar-sesion"
         };
-        document.Security ??= [];
-        document.Security.Add(new OpenApiSecurityRequirement
+        documento.Security ??= [];
+        documento.Security.Add(new OpenApiSecurityRequirement
         {
-            [new OpenApiSecuritySchemeReference(ESQUEMA, document)] = []
+            [new OpenApiSecuritySchemeReference(ESQUEMA, documento)] = []
         });
 
         return Task.CompletedTask;

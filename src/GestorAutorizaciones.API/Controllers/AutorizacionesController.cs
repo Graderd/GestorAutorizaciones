@@ -4,6 +4,7 @@ using GestorAutorizaciones.Aplicacion.CQRS.ARS.Autorizaciones.Comandos;
 using GestorAutorizaciones.Aplicacion.CQRS.ARS.Autorizaciones.Consultas;
 using GestorAutorizaciones.Aplicacion.DTOS.ARS.Autorizaciones;
 using GestorAutorizaciones.Aplicacion.DTOS.Compartido.Wrappers;
+using GestorAutorizaciones.Infraestructura.Filtros;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -14,7 +15,11 @@ namespace GestorAutorizaciones.API.Controllers;
 [Route("api/v1/autorizaciones")]
 public class AutorizacionesController(ISender mediador) : ControladorBase
 {
+    private const string DESCRIPCION_IDEMPOTENCIA = "GUID generado por el cliente; un reintento con la misma clave y el mismo cuerpo devuelve la autorizacion existente.";
+    private const string DESCRIPCION_IF_MATCH = "ETag de la autorizacion con el formato \"<version>\" o W/\"<version>\".";
+
     [HttpPost]
+    [EncabezadoRequerido(LectorEncabezados.IDEMPOTENCY_KEY, DESCRIPCION_IDEMPOTENCIA, "uuid")]
     [ProducesResponseType<RespuestaApiBase<AutorizacionDto>>(StatusCodes.Status201Created)]
     [ProducesResponseType<RespuestaApiBase<AutorizacionDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType<RespuestaApiBase<object>>(StatusCodes.Status400BadRequest)]
@@ -39,6 +44,7 @@ public class AutorizacionesController(ISender mediador) : ControladorBase
     }
 
     [HttpPut("{id:guid}")]
+    [EncabezadoRequerido(LectorEncabezados.IF_MATCH, DESCRIPCION_IF_MATCH)]
     [ProducesResponseType<RespuestaApiBase<AutorizacionDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType<RespuestaApiBase<object>>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<RespuestaApiBase<object>>(StatusCodes.Status404NotFound)]
@@ -73,6 +79,7 @@ public class AutorizacionesController(ISender mediador) : ControladorBase
     }
 
     [HttpPost("{id:guid}/inactivacion")]
+    [EncabezadoRequerido(LectorEncabezados.IF_MATCH, DESCRIPCION_IF_MATCH)]
     [ProducesResponseType<RespuestaApiBase<AutorizacionDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType<RespuestaApiBase<object>>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<RespuestaApiBase<object>>(StatusCodes.Status404NotFound)]

@@ -20,7 +20,11 @@ public static class ContenedorExtensiones
             .AgregarValidaciones();
         servicios.AddAuthentication();
         servicios.AddAuthorization();
-        servicios.AddOpenApi(opciones => opciones.AddDocumentTransformer<TransformadorDocumentoBearer>());
+        servicios.AddOpenApi(opciones =>
+        {
+            opciones.AddDocumentTransformer<TransformadorDocumentoBearer>();
+            opciones.AddOperationTransformer<TransformadorOperacionEncabezados>();
+        });
 
         return servicios;
     }

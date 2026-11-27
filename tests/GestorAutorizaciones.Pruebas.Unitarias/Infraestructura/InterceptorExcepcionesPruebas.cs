@@ -39,6 +39,22 @@ public class InterceptorExcepcionesPruebas
     }
 
     [Fact]
+    public async Task Validacion_normaliza_claves_a_camelCase()
+    {
+        var errores = new Dictionary<string, string[]>
+        {
+            ["Detalles[0].MontoReclamado"] = [MensajesValidacion.MONTO_FUERA_DE_RANGO],
+            ["Cursor"] = [MensajesValidacion.CURSOR_INVALIDO],
+            ["If-Match"] = [MensajesValidacion.IF_MATCH_INVALIDO]
+        };
+
+        var (_, cuerpo, _) = await EjecutarAsync(new ExcepcionValidacion(errores));
+
+        var claves = cuerpo.GetProperty("errores").EnumerateObject().Select(p => p.Name).ToList();
+        claves.ShouldBe(["detalles[0].montoReclamado", "cursor", "If-Match"], ignoreOrder: true);
+    }
+
+    [Fact]
     public async Task No_encontrado_devuelve_404_con_su_mensaje()
     {
         var (codigo, cuerpo, _) = await EjecutarAsync(new ExcepcionNoEncontrado(MensajesValidacion.AUTORIZACION_NO_EXISTE));

@@ -169,9 +169,41 @@ public sealed class AutorizacionesApiPruebas(ContenedorSqlFixture fixture) : IAs
         var cuerpo = await LeerAsync(respuesta);
         cuerpo.GetProperty("codigoStatus").GetInt32().ShouldBe(400);
         cuerpo.GetProperty("mensaje").GetString().ShouldNotBeNullOrEmpty();
-        cuerpo.GetProperty("errores").EnumerateObject().Count().ShouldBeGreaterThan(0);
+        cuerpo.GetProperty("errores").TryGetProperty("idAfiliado", out _).ShouldBeTrue();
         cuerpo.GetProperty("traceId").GetString().ShouldNotBeNullOrEmpty();
         cuerpo.TryGetProperty("title", out _).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Crear_con_text_plain_devuelve_415_con_formato_base()
+    {
+        using var cliente = _fabrica.CrearCliente();
+        using var solicitud = new HttpRequestMessage(HttpMethod.Post, RUTA)
+        {
+            Content = new StringContent("hola", Encoding.UTF8, "text/plain")
+        };
+        solicitud.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
+
+        using var respuesta = await cliente.SendAsync(solicitud);
+
+        respuesta.StatusCode.ShouldBe(HttpStatusCode.UnsupportedMediaType);
+        var cuerpo = await LeerAsync(respuesta);
+        cuerpo.GetProperty("codigoStatus").GetInt32().ShouldBe(415);
+        cuerpo.GetProperty("traceId").GetString().ShouldNotBeNullOrEmpty();
+        cuerpo.TryGetProperty("title", out _).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Validacion_de_FluentValidation_devuelve_claves_camelCase()
+    {
+        using var cliente = _fabrica.CrearCliente();
+
+        using var respuesta = await PublicarAsync(cliente, Guid.NewGuid(), CuerpoCrear(-5m));
+
+        respuesta.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var claves = (await LeerAsync(respuesta)).GetProperty("errores").EnumerateObject().Select(p => p.Name).ToList();
+        claves.ShouldContain("detalles[0].montoReclamado");
+        claves.ShouldAllBe(c => char.IsLower(c[0]));
     }
 
     [Fact]
@@ -259,7 +291,7 @@ public sealed class AutorizacionesApiPruebas(ContenedorSqlFixture fixture) : IAs
         using var respuesta = await cliente.GetAsync($"{RUTA}?cursor=basura!!&tamanioPagina=10");
 
         respuesta.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        (await LeerAsync(respuesta)).GetProperty("errores").TryGetProperty("Cursor", out _).ShouldBeTrue();
+        (await LeerAsync(respuesta)).GetProperty("errores").TryGetProperty("cursor", out _).ShouldBeTrue();
     }
 
     [Fact]
@@ -312,7 +344,21 @@ public sealed class AutorizacionesApiPruebas(ContenedorSqlFixture fixture) : IAs
         raiz.GetProperty("components").GetProperty("securitySchemes").GetProperty("Bearer").GetProperty("scheme").GetString().ShouldBe("bearer");
         raiz.GetProperty("security")[0].TryGetProperty("Bearer", out _).ShouldBeTrue();
         raiz.GetProperty("paths").TryGetProperty("/api/v1/autorizaciones/{id}/inactivacion", out _).ShouldBeTrue();
+        EncabezadoRequerido(raiz, "/api/v1/autorizaciones", "post", "Idempotency-Key").ShouldBeTrue();
+        EncabezadoRequerido(raiz, "/api/v1/autorizaciones/{id}", "put", "If-Match").ShouldBeTrue();
+        EncabezadoRequerido(raiz, "/api/v1/autorizaciones/{id}/inactivacion", "post", "If-Match").ShouldBeTrue();
+        EncabezadoRequerido(raiz, "/api/v1/autorizaciones/{id}", "get", "If-Match").ShouldBeFalse();
         scalar.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    private static bool EncabezadoRequerido(JsonElement raiz, string ruta, string metodo, string nombre)
+    {
+        var operacion = raiz.GetProperty("paths").GetProperty(ruta).GetProperty(metodo);
+        return operacion.TryGetProperty("parameters", out var parametros)
+            && parametros.EnumerateArray().Any(p =>
+                p.GetProperty("name").GetString() == nombre
+                && p.GetProperty("in").GetString() == "header"
+                && p.GetProperty("required").GetBoolean());
     }
 
     private object CuerpoCrear(decimal monto) => new

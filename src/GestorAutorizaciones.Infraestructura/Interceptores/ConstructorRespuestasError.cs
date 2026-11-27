@@ -19,7 +19,8 @@ public static class ConstructorRespuestasError
         string mensaje,
         IReadOnlyDictionary<string, string[]>? errores = null)
     {
-        return new RespuestaApiBase<object>(null, codigo, mensaje, errores, ObtenerTraceId(contexto));
+        var erroresNormalizados = errores is null ? null : NormalizadorClavesErrores.Normalizar(errores);
+        return new RespuestaApiBase<object>(null, codigo, mensaje, erroresNormalizados, ObtenerTraceId(contexto));
     }
 
     public static async Task EscribirPorCodigoAsync(HttpContext contexto)

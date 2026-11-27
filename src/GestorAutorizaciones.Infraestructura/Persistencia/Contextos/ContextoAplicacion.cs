@@ -10,16 +10,22 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace GestorAutorizaciones.Infraestructura.Persistencia.Contextos;
 
-public class ContextoAplicacion(
+public partial class ContextoAplicacion(
     DbContextOptions<ContextoAplicacion> opciones,
     IServicioAutenticacion servicioAutenticacion,
     TimeProvider proveedorTiempo,
-    IColaAuditoria? colaAuditoria = null) : IdentityDbContext<Usuario, Rol, Guid>(opciones)
+    IColaAuditoria? colaAuditoria = null,
+    ILogger<ContextoAplicacion>? registrador = null) : IdentityDbContext<Usuario, Rol, Guid>(opciones)
 {
+    private readonly List<RegistroAuditoria> _auditoriaPendiente = [];
+    private readonly ILogger _registro = (ILogger?)registrador ?? NullLogger.Instance;
+
     public DbSet<Persona> Personas => Set<Persona>();
     public DbSet<Empresa> Empresas => Set<Empresa>();
     public DbSet<Contacto> Contactos => Set<Contacto>();
@@ -69,28 +75,69 @@ public class ContextoAplicacion(
 
         ChangeTracker.DetectChanges();
         AplicarAuditoria();
-        var entradas = ChangeTracker.Entries()
-            .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
-            .ToList();
-        var registros = ConstructorRegistrosAuditoria.Construir(
-            entradas,
-            servicioAutenticacion.IdUsuario,
-            proveedorTiempo.GetUtcNow().UtcDateTime);
+        List<EntityEntry> entradas = [];
+        List<RegistroAuditoria> registros = [];
+        try
+        {
+            entradas = ChangeTracker.Entries()
+                .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
+                .ToList();
+            registros = ConstructorRegistrosAuditoria.Construir(
+                entradas,
+                servicioAutenticacion.IdUsuario,
+                proveedorTiempo.GetUtcNow().UtcDateTime);
+        }
+        catch (Exception excepcion)
+        {
+            entradas = [];
+            registros = [];
+            RegistrarFallaAuditoria(excepcion);
+        }
 
         var filas = await SaveChangesAsync(true, cancelacion);
 
-        EncolarRegistros(entradas, registros);
+        try
+        {
+            ConstructorRegistrosAuditoria.ActualizarPrimaryKeys(entradas, registros);
+            _auditoriaPendiente.AddRange(registros);
+        }
+        catch (Exception excepcion)
+        {
+            RegistrarFallaAuditoria(excepcion);
+        }
+
+        if (Database.CurrentTransaction is null)
+        {
+            PublicarAuditoriaPendiente();
+        }
+
         return filas;
     }
 
-    private void EncolarRegistros(List<EntityEntry> entradas, List<RegistroAuditoria> registros)
+    public void PublicarAuditoriaPendiente()
     {
-        ConstructorRegistrosAuditoria.ActualizarPrimaryKeys(entradas, registros);
-        foreach (var registro in registros)
+        var pendientes = _auditoriaPendiente.ToList();
+        _auditoriaPendiente.Clear();
+        foreach (var registro in pendientes)
         {
-            colaAuditoria!.Encolar(registro);
+            try
+            {
+                colaAuditoria?.Encolar(registro);
+            }
+            catch (Exception excepcion)
+            {
+                RegistrarFallaAuditoria(excepcion);
+            }
         }
     }
+
+    public void DescartarAuditoriaPendiente()
+    {
+        _auditoriaPendiente.Clear();
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "No se pudo generar o encolar la auditoria; la operacion continua.")]
+    private partial void RegistrarFallaAuditoria(Exception excepcion);
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {

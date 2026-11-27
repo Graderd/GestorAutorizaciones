@@ -1,5 +1,6 @@
 using System.Text.Json;
 using GestorAutorizaciones.Aplicacion.Interfaces.Servicios.Compartido;
+using GestorAutorizaciones.Dominio.Entidades.ARS;
 using GestorAutorizaciones.Dominio.Entidades.Relaciones;
 using GestorAutorizaciones.Dominio.Entidades.Seguridad;
 using GestorAutorizaciones.Dominio.Enumerables;
@@ -86,6 +87,26 @@ public sealed class ConstructorRegistrosAuditoriaPruebas : IDisposable
         json.ShouldNotContain("SecurityStamp");
         json.ShouldNotContain("hash-secreto");
         json.ShouldNotContain("sello-secreto");
+    }
+
+    [Fact]
+    public void Excluye_version_fila_y_hash_solicitud_de_autorizacion()
+    {
+        _contexto.Autorizaciones.Add(new Autorizacion
+        {
+            Id = Guid.NewGuid(),
+            NumeroAutorizacion = "A-1",
+            HashSolicitud = "hash-secreto",
+            VersionFila = [1, 2, 3]
+        });
+
+        var registros = ConstructorRegistrosAuditoria.Construir(_contexto.ChangeTracker.Entries(), "u-1", _fecha);
+
+        var json = registros.ShouldHaveSingleItem().ValoresNuevos!;
+        json.ShouldContain("NumeroAutorizacion");
+        json.ShouldNotContain("VersionFila");
+        json.ShouldNotContain("HashSolicitud");
+        json.ShouldNotContain("hash-secreto");
     }
 
     [Fact]

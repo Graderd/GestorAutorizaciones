@@ -23,11 +23,13 @@ public class UnidadDeTrabajo(ContextoAplicacion contexto) : IUnidadDeTrabajo
     public void Confirmar()
     {
         contexto.Database.CurrentTransaction?.Commit();
+        contexto.PublicarAuditoriaPendiente();
     }
 
     public void DeshacerTransaccion()
     {
         contexto.Database.CurrentTransaction?.Rollback();
+        contexto.DescartarAuditoriaPendiente();
     }
 
     public int GuardarCambios()
@@ -80,6 +82,7 @@ public class UnidadDeTrabajo(ContextoAplicacion contexto) : IUnidadDeTrabajo
         if (contexto.Database.CurrentTransaction is { } transaccion)
         {
             await transaccion.CommitAsync();
+            contexto.PublicarAuditoriaPendiente();
         }
     }
 
@@ -88,6 +91,7 @@ public class UnidadDeTrabajo(ContextoAplicacion contexto) : IUnidadDeTrabajo
         if (contexto.Database.CurrentTransaction is { } transaccion)
         {
             await transaccion.RollbackAsync();
+            contexto.DescartarAuditoriaPendiente();
         }
     }
 
@@ -106,9 +110,11 @@ public class UnidadDeTrabajo(ContextoAplicacion contexto) : IUnidadDeTrabajo
         var estrategia = contexto.Database.CreateExecutionStrategy();
         return await estrategia.ExecuteAsync(async () =>
         {
+            contexto.DescartarAuditoriaPendiente();
             await using var transaccion = await contexto.Database.BeginTransactionAsync(cancelacion);
             var resultado = await operacion();
             await transaccion.CommitAsync(cancelacion);
+            contexto.PublicarAuditoriaPendiente();
             return resultado;
         });
     }
@@ -116,6 +122,7 @@ public class UnidadDeTrabajo(ContextoAplicacion contexto) : IUnidadDeTrabajo
     public void DescartarCambios()
     {
         contexto.ChangeTracker.Clear();
+        contexto.DescartarAuditoriaPendiente();
     }
 
     private static bool EsViolacionUnica(DbUpdateException excepcion)

@@ -15,6 +15,7 @@ public sealed partial class EscritorAuditoriaMongo(
 {
     public const string NOMBRE_PIPELINE = "mongo";
     public const int TAMANIO_LOTE = 500;
+    public static readonly TimeSpan LimiteApagado = TimeSpan.FromSeconds(5);
     public static readonly TimeSpan VentanaLote = TimeSpan.FromSeconds(2);
 
     private bool _indicesCreados;
@@ -41,10 +42,11 @@ public sealed partial class EscritorAuditoriaMongo(
             }
 
             var lote = await LeerLoteAsync(stoppingToken);
-            await EscribirLoteAsync(lote);
+            await EscribirLoteAsync(lote, CancellationToken.None);
         }
 
-        await VaciarPendientesAsync();
+        using var limite = new CancellationTokenSource(LimiteApagado);
+        await VaciarPendientesAsync(limite.Token);
     }
 
     private async Task<List<object>> LeerLoteAsync(CancellationToken stoppingToken)
@@ -77,23 +79,23 @@ public sealed partial class EscritorAuditoriaMongo(
         return lote;
     }
 
-    private async Task VaciarPendientesAsync()
+    private async Task VaciarPendientesAsync(CancellationToken limite)
     {
         var lote = new List<object>(TAMANIO_LOTE);
-        while (cola.Lector.TryRead(out var elemento))
+        while (!limite.IsCancellationRequested && cola.Lector.TryRead(out var elemento))
         {
             lote.Add(elemento);
             if (lote.Count == TAMANIO_LOTE)
             {
-                await EscribirLoteAsync(lote);
+                await EscribirLoteAsync(lote, limite);
                 lote = new List<object>(TAMANIO_LOTE);
             }
         }
 
-        await EscribirLoteAsync(lote);
+        await EscribirLoteAsync(lote, limite);
     }
 
-    private async Task EscribirLoteAsync(List<object> lote)
+    private async Task EscribirLoteAsync(List<object> lote, CancellationToken cancelacionLote = default)
     {
         if (lote.Count == 0 || !contexto.Disponible)
         {
@@ -120,7 +122,7 @@ public sealed partial class EscritorAuditoriaMongo(
                     await contexto.TraficoHttp.InsertManyAsync(trafico, cancellationToken: cancelacion);
                     trafico.Clear();
                 }
-            }, CancellationToken.None);
+            }, cancelacionLote);
         }
         catch (Exception excepcion)
         {

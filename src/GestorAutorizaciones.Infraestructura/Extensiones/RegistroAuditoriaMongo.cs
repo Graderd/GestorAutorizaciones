@@ -10,7 +10,7 @@ namespace GestorAutorizaciones.Infraestructura.Extensiones;
 
 public static class RegistroAuditoriaMongo
 {
-    private const int INTENTOS = 3;
+    private const int INTENTOS_TOTALES = 3;
     private static readonly TimeSpan _esperaInicial = TimeSpan.FromMilliseconds(200);
 
     public static IServiceCollection AgregarAuditoriaMongo(this IServiceCollection servicios, IConfiguration configuracion)
@@ -22,7 +22,7 @@ public static class RegistroAuditoriaMongo
         servicios.AddResiliencePipeline(EscritorAuditoriaMongo.NOMBRE_PIPELINE, constructor =>
             constructor.AddRetry(new RetryStrategyOptions
             {
-                MaxRetryAttempts = INTENTOS,
+                MaxRetryAttempts = INTENTOS_TOTALES - 1,
                 BackoffType = DelayBackoffType.Exponential,
                 Delay = _esperaInicial,
                 UseJitter = true

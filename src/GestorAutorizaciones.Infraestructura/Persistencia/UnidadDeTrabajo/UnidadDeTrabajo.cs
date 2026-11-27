@@ -4,6 +4,7 @@ using GestorAutorizaciones.Dominio.Excepciones;
 using GestorAutorizaciones.Infraestructura.Persistencia.Contextos;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace GestorAutorizaciones.Infraestructura.Persistencia.UnidadDeTrabajo;
 
@@ -108,21 +109,49 @@ public class UnidadDeTrabajo(ContextoAplicacion contexto) : IUnidadDeTrabajo
         }
 
         var estrategia = contexto.Database.CreateExecutionStrategy();
-        return await estrategia.ExecuteAsync(async () =>
-        {
-            contexto.DescartarAuditoriaPendiente();
-            await using var transaccion = await contexto.Database.BeginTransactionAsync(cancelacion);
-            var resultado = await operacion();
-            await transaccion.CommitAsync(cancelacion);
-            contexto.PublicarAuditoriaPendiente();
-            return resultado;
-        });
+        return await estrategia.ExecuteAsync(() => EjecutarUnaVezAsync(operacion, cancelacion));
     }
 
     public void DescartarCambios()
     {
         contexto.ChangeTracker.Clear();
         contexto.DescartarAuditoriaPendiente();
+    }
+
+    private async Task<T> EjecutarUnaVezAsync<T>(Func<Task<T>> operacion, CancellationToken cancelacion)
+    {
+        contexto.DescartarAuditoriaPendiente();
+        await using var transaccion = await contexto.Database.BeginTransactionAsync(cancelacion);
+        try
+        {
+            var resultado = await operacion();
+            await transaccion.CommitAsync(cancelacion);
+            contexto.PublicarAuditoriaPendiente();
+            return resultado;
+        }
+        catch (Exception excepcion) when (new DetectorFallosTransitorios(contexto).EsTransitorio(excepcion))
+        {
+            await DeshacerSinPropagarAsync(transaccion);
+            DescartarCambios();
+            throw new ExcepcionTransitoria(MensajesValidacion.FALLA_TRANSITORIA_REINTENTE, excepcion);
+        }
+        catch
+        {
+            contexto.DescartarAuditoriaPendiente();
+            throw;
+        }
+    }
+
+    private static async Task DeshacerSinPropagarAsync(IDbContextTransaction transaccion)
+    {
+        try
+        {
+            await transaccion.RollbackAsync(CancellationToken.None);
+        }
+        catch (Exception excepcion) when (excepcion is SqlException or InvalidOperationException or TimeoutException)
+        {
+            return;
+        }
     }
 
     private static bool EsViolacionUnica(DbUpdateException excepcion)

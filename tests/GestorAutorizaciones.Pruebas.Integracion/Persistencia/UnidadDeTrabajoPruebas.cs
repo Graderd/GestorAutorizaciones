@@ -56,6 +56,34 @@ public class UnidadDeTrabajoPruebas(ContenedorSqlFixture fixture)
     }
 
     [Fact]
+    public async Task Falla_transitoria_en_transaccion_no_reejecuta_y_lanza_ExcepcionTransitoria()
+    {
+        await using var migrado = await fixture.CrearContextoMigradoAsync();
+        var opciones = new DbContextOptionsBuilder<ContextoAplicacion>()
+            .UseSqlServer(migrado.Database.GetConnectionString(), sql => sql.EnableRetryOnFailure(5, TimeSpan.FromMilliseconds(10), null))
+            .Options;
+        await using var contexto = new ContextoAplicacion(opciones, new ServicioAutenticacionSistema(), TimeProvider.System);
+        var unidad = new UnidadDeTrabajo(contexto);
+        var repositorio = new RepositorioBase<Pais>(contexto);
+        var invocaciones = 0;
+
+        var excepcion = await Should.ThrowAsync<ExcepcionTransitoria>(() => unidad.EjecutarEnTransaccionAsync<int>(async () =>
+        {
+            invocaciones++;
+            await repositorio.AgregarAsync(new Pais { Codigo = "9", Descripcion = "Nueve" });
+            await unidad.GuardarCambiosAsync();
+            throw new TimeoutException("deadlock simulado");
+        }, CancellationToken.None));
+
+        invocaciones.ShouldBe(1);
+        excepcion.Message.ShouldBe(MensajesValidacion.FALLA_TRANSITORIA_REINTENTE);
+        excepcion.InnerException.ShouldBeOfType<TimeoutException>();
+        unidad.ExisteTransaccionActiva().ShouldBeFalse();
+        contexto.ChangeTracker.Entries().ShouldBeEmpty();
+        (await repositorio.ExisteAsync(x => x.Codigo == "9", CancellationToken.None)).ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task Duplicado_unico_lanza_ExcepcionConflicto_con_interna()
     {
         await using var contexto = await fixture.CrearContextoMigradoAsync();

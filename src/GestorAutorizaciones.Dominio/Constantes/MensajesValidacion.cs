@@ -49,5 +49,6 @@ public static class MensajesValidacion
     public const string NOMBRE_USUARIO_REQUERIDO = "El nombre de usuario es requerido.";
     public const string CONTRASENIA_REQUERIDA = "La contrasenia es requerida.";
     public const string CREDENCIALES_EXCEDEN_MAXIMO = "El nombre de usuario y la contrasenia admiten como maximo 256 caracteres.";
+    public const string FALLA_TRANSITORIA_REINTENTE = "El servicio no esta disponible temporalmente. Reintente la solicitud en unos segundos.";
     public const string DEMASIADAS_SOLICITUDES = "Demasiadas solicitudes. Intente de nuevo mas tarde.";
 }

@@ -88,6 +88,25 @@ public class InterceptorExcepcionesPruebas
     }
 
     [Fact]
+    public async Task Transitoria_devuelve_503_con_Retry_After_y_mensaje_de_reintento()
+    {
+        var contexto = new DefaultHttpContext { TraceIdentifier = "traza-prueba" };
+        contexto.Response.Body = new MemoryStream();
+        var excepcion = new ExcepcionTransitoria(MensajesValidacion.FALLA_TRANSITORIA_REINTENTE, new TimeoutException("detalle interno"));
+        var interceptor = new InterceptorExcepciones(_ => throw excepcion, NullLogger<InterceptorExcepciones>.Instance);
+
+        await interceptor.InvokeAsync(contexto);
+
+        contexto.Response.StatusCode.ShouldBe(503);
+        contexto.Response.Headers.RetryAfter.ToString().ShouldBe(InterceptorExcepciones.SEGUNDOS_REINTENTO.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        contexto.Response.Body.Position = 0;
+        using var documento = await JsonDocument.ParseAsync(contexto.Response.Body);
+        documento.RootElement.GetProperty("codigoStatus").GetInt32().ShouldBe(503);
+        documento.RootElement.GetProperty("mensaje").GetString().ShouldBe(MensajesValidacion.FALLA_TRANSITORIA_REINTENTE);
+        documento.RootElement.GetRawText().ShouldNotContain("detalle interno");
+    }
+
+    [Fact]
     public async Task Excepcion_generica_devuelve_500_sin_filtrar_el_mensaje()
     {
         var (codigo, cuerpo, _) = await EjecutarAsync(new InvalidOperationException("cadena de conexion secreta"));
